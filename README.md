@@ -16,7 +16,17 @@ A personal learning-planner web app for a 13-week path from Python foundations t
 
 ## Preview
 
-There is no hosted demo yet; the app currently runs locally with XAMPP. To see it, follow the setup steps below. Add screenshots or a short screen recording here when you have captured them from your own dashboard. Avoid including names, email addresses, or other personal account data in screenshots.
+There is no hosted demo yet; the app currently runs locally with XAMPP. The screenshots below show the learner dashboard and main sections. To try the app, follow the local setup steps below.
+
+![AI Engineer learning tracker dashboard](docs/screenshots/dashboard.jpg)
+
+| Study schedule | Weekly review |
+| --- | --- |
+| ![13-week study schedule](docs/screenshots/schedule.png) | ![Weekly progress and spaced review](docs/screenshots/weekly-review.jpg) |
+
+| Knowledge checks | Capstone tracker |
+| --- | --- |
+| ![Knowledge check library](docs/screenshots/knowledge-checks.jpg) | ![Capstone milestones and deliverable links](docs/screenshots/capstone.jpg) |
 
 ## Tech stack
 
