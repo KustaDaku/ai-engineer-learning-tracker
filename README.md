@@ -9,6 +9,7 @@ A small React app for the 13-week AI Engineer learning plan. It contains 91 cale
 - Uses green for easy, orange for moderate, and red for extremely important tasks. Every color also has a text label.
 - Unlocks a short knowledge check after the day's core task is checked off.
 - Provides account registration and sign-in, with passwords securely hashed by PHP and progress saved per account in MySQL.
+- Includes an administrator account area for creating and managing users and reviewing their weekly progress.
 - Exports and imports progress backups as JSON files.
 - Moves unfinished tasks to the next study day, with catch-up check-offs connected to their original tasks and quizzes.
 - Tracks the final document-assistant capstone through six milestones and 18 deliverables.
@@ -35,7 +36,9 @@ A small React app for the 13-week AI Engineer learning plan. It contains 91 cale
 2. In File Explorer, open `C:\xampp\htdocs`. Create a folder named `ai-engineer-tracker`.
 3. Copy the **contents** of this project's `dist` folder into `C:\xampp\htdocs\ai-engineer-tracker` (the `index.html` file should be directly inside that folder).
 4. Copy `api.php` and `config.php` from this project into that same XAMPP folder. The API creates its `ai_engineer_tracker` database and tables the first time it connects. If your MySQL root user has a password, create `config.local.php` beside `config.php` with `<?php define('DB_PASS', 'your-password');`.
-5. Open `http://localhost/ai-engineer-tracker/` in your browser, choose **Register**, and create an account.
+5. Open `http://localhost/ai-engineer-tracker/` in your browser. Register a learner account, or log in to the admin area with `Admin@gmail.com` and the temporary password `admin123`. The admin account must set a new password immediately at first login.
+
+The admin area lists learner accounts, activity completion, quiz and capstone progress, and week-by-week tracking. Admins can create accounts (the user changes the temporary password at first login), reset a user's password (the user must change it next login), or delete a user and their saved progress.
 
 Do not double-click `dist\index.html` to open it as a `file://` page. The built app and PHP account API must be served over HTTP. For a development preview, first build/copy the app and PHP API into XAMPP, keep Apache and MySQL running, then run `npm run dev` and open `http://localhost:5173/`; Vite forwards API requests to the XAMPP app folder.
 

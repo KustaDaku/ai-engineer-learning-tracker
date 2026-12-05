@@ -62,6 +62,62 @@ function AuthScreen({ onAuthenticate, error, loading }) {
   return <main className="auth-shell"><section className="auth-brand-panel"><a className="auth-brand" href="#"><span className="brand-mark">A</span><span><strong>AI Engineer</strong><small>90-day learning plan</small></span></a><div className="auth-message"><span className="eyebrow">YOUR LEARNING WORKSPACE</span><h1>Build your AI engineering skills, one day at a time.</h1><p>Sign in to keep your schedule, quizzes, weekly reviews, and capstone progress together in your account.</p><div className="auth-feature"><span>✓</span><span><strong>Your progress, saved</strong><small>Pick up where you left off on this device.</small></span></div></div><small className="auth-footer">A focused path from Python foundations to a finished AI project.</small></section><section className="auth-form-panel"><form className="auth-card" onSubmit={submit}><span className="eyebrow">{register ? 'CREATE YOUR ACCOUNT' : 'WELCOME BACK'}</span><h2>{register ? 'Register' : 'Log in'}</h2><p>{register ? 'Create an account to start tracking your learning.' : 'Log in to open your learning dashboard.'}</p><div className="auth-mode"><button type="button" className={!register ? 'selected' : ''} onClick={() => { setMode('login'); setFormError(''); }}>Log in</button><button type="button" className={register ? 'selected' : ''} onClick={() => { setMode('register'); setFormError(''); }}>Register</button></div>{register ? <label className="auth-field">Name<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} placeholder="Your name"/></label> : null}<label className="auth-field">Email address<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={190} placeholder="you@example.com"/></label><label className="auth-field">Password<input type="password" autoComplete={register ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>{register ? <label className="auth-field">Confirm password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} placeholder="Enter your password again"/></label> : null}{formError || error ? <div className="auth-error" role="alert">{formError || error}</div> : null}<button className="auth-submit" disabled={busy || loading}>{busy ? 'Please wait…' : loading ? 'Connecting…' : register ? 'Create account' : 'Log in'} <span>→</span></button><small className="auth-note">Accounts and progress are stored in your local XAMPP database.</small></form></section></main>;
 }
 
+function PasswordChangeScreen({ user, onChangePassword, onLogout }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const submit = async (event) => {
+    event.preventDefault(); setError('');
+    if (newPassword !== confirmPassword) return setError('Your new passwords do not match.');
+    if (user.mustChangePassword && newPassword === 'admin123') return setError('Choose a new password that differs from the temporary password.');
+    setBusy(true);
+    try { await onChangePassword(currentPassword, newPassword); }
+    catch (problem) { setError(problem.message); }
+    finally { setBusy(false); }
+  };
+  return <main className="auth-shell"><section className="auth-brand-panel"><a className="auth-brand" href="#"><span className="brand-mark">A</span><span><strong>AI Engineer</strong><small>Account security</small></span></a><div className="auth-message"><span className="eyebrow">{user.role === 'admin' ? 'ADMINISTRATOR ACCOUNT' : 'ACCOUNT SECURITY'}</span><h1>Set a new password to continue.</h1><p>This account is using a temporary password. Change it before opening the dashboard.</p></div><small className="auth-footer">Signed in as {user.email}</small></section><section className="auth-form-panel"><form className="auth-card" onSubmit={submit}><span className="eyebrow">PASSWORD UPDATE REQUIRED</span><h2>Choose a new password</h2><p>Use at least 8 characters. You’ll continue to your account once it’s updated.</p>{!user.mustChangePassword ? <label className="auth-field">Current password<input type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required/></label> : null}<label className="auth-field">New password<input type="password" autoComplete="new-password" minLength={8} maxLength={200} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required/></label><label className="auth-field">Confirm new password<input type="password" autoComplete="new-password" minLength={8} maxLength={200} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required/></label>{error ? <div className="auth-error" role="alert">{error}</div> : null}<button className="auth-submit" disabled={busy}>{busy ? 'Saving…' : 'Save new password'} <span>→</span></button><button className="auth-cancel" type="button" onClick={onLogout}>Log out</button></form></section></main>;
+}
+
+function AdminView({ users, loading, error, onRefresh, onCreateUser, onResetPassword, onDeleteUser, onLogout, adminUser }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [notice, setNotice] = useState('');
+  const [formError, setFormError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const create = async (event) => {
+    event.preventDefault(); setNotice(''); setFormError(''); setBusy(true);
+    try { await onCreateUser({ name, email, password }); setNotice(`Created ${email}. They must change this temporary password after logging in.`); setName(''); setEmail(''); setPassword(''); }
+    catch (problem) { setFormError(problem.message); }
+    finally { setBusy(false); }
+  };
+  const reset = async (userId) => {
+    const value = window.prompt('Enter a temporary password for this user (at least 8 characters):');
+    if (value === null) return;
+    try { await onResetPassword(userId, value); setNotice('Password reset. The user must choose a new password at next login.'); setFormError(''); }
+    catch (problem) { setFormError(problem.message); }
+  };
+  const remove = async (user) => {
+    if (!window.confirm(`Delete ${user.name} (${user.email}) and permanently remove their saved progress?`)) return;
+    try { await onDeleteUser(user.id); setNotice(`Deleted ${user.email} and their saved progress.`); setFormError(''); }
+    catch (problem) { setFormError(problem.message); }
+  };
+  return <main className="admin-shell"><header className="admin-topbar"><a className="auth-brand" href="#"><span className="brand-mark">A</span><span><strong>AI Engineer</strong><small>Admin workspace</small></span></a><div><span className="admin-identity">{adminUser.name} · {adminUser.email}</span><button className="signout-button" onClick={onLogout}>Log out</button></div></header><section className="admin-content"><div className="admin-page-heading"><div><span className="eyebrow">ADMINISTRATION</span><h1>Registered users</h1><p>Manage accounts and review learning activity across the tracker.</p></div><button className="backup-button" onClick={onRefresh}>↻ Refresh list</button></div>
+    {notice ? <div className="admin-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div> : null}{formError || error ? <div className="auth-error" role="alert">{formError || error}</div> : null}
+    <div className="admin-grid"><form className="create-user-card" onSubmit={create}><span className="eyebrow">NEW ACCOUNT</span><h2>Create a user</h2><p>New users must change this temporary password after their first login.</p><label className="auth-field">Full name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80}/></label><label className="auth-field">Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={190}/></label><label className="auth-field">Temporary password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} maxLength={200}/></label><button className="auth-submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'} <span>→</span></button></form>
+    <section className="admin-users-panel"><div className="admin-users-title"><div><span className="eyebrow">ACCOUNT DIRECTORY</span><h2>{users.length} {users.length === 1 ? 'user' : 'users'}</h2></div><span className="admin-db-status">● Progress stored in MySQL</span></div>{loading ? <p className="admin-empty">Loading accounts…</p> : users.length ? <div className="admin-user-list">{users.map((user) => {
+      const data = user.progress || {};
+      const completed = Object.values(data.tasks || {}).reduce((sum, dayTasks) => sum + Object.values(dayTasks || {}).filter(Boolean).length, 0);
+      const total = schedule.reduce((sum, day) => sum + day.tasks.length, 0);
+      const quizResults = Object.values(data.quizzes || {});
+      const passed = quizResults.filter((item) => item.passed).length;
+      const capstoneDone = Object.values(data.capstone || {}).filter(Boolean).length;
+      return <details className="admin-user" key={user.id}><summary><span className="user-avatar">{user.name.slice(0, 1).toUpperCase()}</span><span className="admin-user-main"><strong>{user.name}</strong><small>{user.email}</small></span><span className="admin-user-metric"><b>{Math.round(completed / total * 100)}%</b><small>activities</small></span><span className="admin-user-metric"><b>{passed}/{quizResults.length}</b><small>quizzes passed</small></span><span className="admin-chevron">⌄</span></summary><div className="admin-user-details"><div className="admin-progress-line"><ProgressBar value={completed / total * 100} label={`${user.name} activity progress`}/><span>{completed}/{total} activities</span></div><div className="user-detail-stats"><span><strong>{passed}</strong> quizzes passed ({quizResults.length} taken)</span><span><strong>{capstoneDone}/18</strong> capstone deliverables</span><span><strong>{Object.keys(data.rescheduled || {}).length}</strong> tasks rescheduled</span><span><strong>{user.updatedAt ? new Date(user.updatedAt.replace(' ', 'T') + 'Z').toLocaleString() : 'No progress yet'}</strong> last progress update</span></div><details className="admin-week-details"><summary>View weekly tracking</summary><div>{weeks.map((week) => { const done = week.days.reduce((sum, day) => sum + day.tasks.filter((task) => data.tasks?.[day.id]?.[task.id]).length, 0); const count = week.days.reduce((sum, day) => sum + day.tasks.length, 0); const quizzes = week.days.filter((day) => data.quizzes?.[day.id]); return <div className="admin-week-row" key={week.number}><span>Week {week.number} · {week.title}</span><span>{done}/{count} activities · {quizzes.filter((day) => data.quizzes[day.id].passed).length}/{quizzes.length} quizzes passed</span></div>; })}</div></details><div className="admin-user-actions"><button className="secondary-button" onClick={() => reset(user.id)}>Reset password</button><button className="delete-user-button" onClick={() => remove(user)}>Delete account</button></div></div></details>;
+    })}</div> : <p className="admin-empty">No user accounts yet. Create one using the form.</p>}</section></div></section></main>;
+}
+
 function Quiz({ day, quizResult, onSave }) {
   const questions = useMemo(() => getQuiz(day.quizTopic, day.week + Number(day.date.slice(-2))), [day]);
   const [answers, setAnswers] = useState({});
@@ -132,7 +188,7 @@ function CapstoneView({ progress, onToggle, onOpenWeek }) {
       const completed = milestone.items.filter((_, itemIndex) => checks[`${milestone.id}-${itemIndex}`]).length;
       return <article className={`milestone-card ${completed === milestone.items.length ? 'complete' : ''}`} key={milestone.id}><div className="milestone-heading"><span className="milestone-number">{String(index + 1).padStart(2, '0')}</span><div><span className="eyebrow">{milestone.weeks}</span><h3>{milestone.title}</h3></div><span className="milestone-count">{completed}/{milestone.items.length}</span></div><div className="deliverable-list">{milestone.items.map((item, itemIndex) => { const key = `${milestone.id}-${itemIndex}`; return <label key={key} className={`deliverable ${checks[key] ? 'checked' : ''}`}><input type="checkbox" checked={Boolean(checks[key])} onChange={() => onToggle(key)}/><span>{item}</span></label>; })}</div><button className="milestone-week-link" onClick={() => onOpenWeek(Number(milestone.weeks.match(/\d+/)?.[0] || 13))}>Open related study week →</button></article>;
     })}</div>
-    <button className="secondary-button capstone-schedule-link" onClick={onOpenSchedule}>Open study schedule <span>→</span></button>
+    <button className="secondary-button capstone-schedule-link" onClick={() => onOpenWeek(13)}>Open final study week <span>→</span></button>
   </section>;
 }
 
@@ -164,6 +220,9 @@ function WeeklyReview({ week, progress, onChangeWeek, onOpenDay }) {
 export default function App() {
   const [progress, setProgress] = useState(EMPTY_PROGRESS);
   const [auth, setAuth] = useState({ loading: true, user: null, error: '' });
+  const [adminUsers, setAdminUsers] = useState([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState('');
   const [view, setView] = useState('dashboard');
   const [selectedId, setSelectedId] = useState(initialDay.id);
   const [quizOpen, setQuizOpen] = useState(false);
@@ -182,15 +241,26 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!auth.user || auth.loading) return undefined;
+    if (!auth.user || auth.loading || auth.user.role === 'admin' || auth.user.mustChangePassword) return undefined;
     const timer = window.setTimeout(() => apiRequest('save-progress', { progress }).catch((problem) => console.error('Progress could not be synced:', problem)), 300);
     return () => window.clearTimeout(timer);
   }, [progress, auth.user, auth.loading]);
 
+  const loadAdminUsers = async () => {
+    setAdminLoading(true); setAdminError('');
+    try { const result = await apiRequest('admin-users'); setAdminUsers(result.users); }
+    catch (problem) { setAdminError(problem.message); }
+    finally { setAdminLoading(false); }
+  };
+
+  useEffect(() => {
+    if (auth.user?.role === 'admin' && !auth.user.mustChangePassword) loadAdminUsers();
+  }, [auth.user?.id, auth.user?.role, auth.user?.mustChangePassword]);
+
   const authenticate = async (action, credentials) => {
     const result = await apiRequest(action, credentials);
     let accountProgress = result.progress;
-    if (!accountProgress) {
+    if (!accountProgress && result.user.role !== 'admin') {
       const localProgress = readProgress();
       const hasLocalProgress = Object.keys(localProgress.tasks || {}).length || Object.keys(localProgress.quizzes || {}).length || Object.keys(localProgress.capstone || {}).length;
       if (hasLocalProgress && window.confirm('Progress was found in this browser. Copy it into this account?')) {
@@ -208,7 +278,18 @@ export default function App() {
     setAuth({ loading: false, user: null, error: '' });
   };
 
+  const changePassword = async (currentPassword, newPassword) => {
+    const result = await apiRequest('change-password', { current_password: currentPassword, new_password: newPassword });
+    setAuth((previous) => ({ ...previous, user: result.user }));
+  };
+
+  const createUser = async (account) => { await apiRequest('admin-create-user', account); await loadAdminUsers(); };
+  const resetUserPassword = async (userId, newPassword) => { await apiRequest('admin-update-password', { user_id: userId, new_password: newPassword }); await loadAdminUsers(); };
+  const deleteUser = async (userId) => { await apiRequest('admin-delete-user', { user_id: userId }); await loadAdminUsers(); };
+
   if (!auth.user) return <AuthScreen onAuthenticate={authenticate} error={auth.error} loading={auth.loading} />;
+  if (auth.user.mustChangePassword) return <PasswordChangeScreen user={auth.user} onChangePassword={changePassword} onLogout={logout} />;
+  if (auth.user.role === 'admin') return <AdminView users={adminUsers} loading={adminLoading} error={adminError} onRefresh={loadAdminUsers} onCreateUser={createUser} onResetPassword={resetUserPassword} onDeleteUser={deleteUser} onLogout={logout} adminUser={auth.user} />;
 
   const selectedDay = schedule.find((day) => day.id === selectedId) || initialDay;
   const week = weeks[selectedDay.week - 1];
