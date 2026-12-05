@@ -66,6 +66,21 @@ function ProgressBar({ value, label }) {
   return <div className="progress-track" role="progressbar" aria-label={label} aria-valuenow={Math.round(safeValue)} aria-valuemin="0" aria-valuemax="100"><span style={{ width: `${safeValue}%` }} /></div>;
 }
 
+function TaskCard({ task, checked, expanded, onToggle, onExpand }) {
+  const duration = task.hours * 60;
+  const durationLabel = duration % 60 ? `${Math.floor(duration / 60)}h ${duration % 60}m` : `${duration / 60} ${duration / 60 === 1 ? 'hour' : 'hours'}`;
+  return <article className={`task-row ${checked ? 'checked' : ''} ${task.id === 'core' ? 'core-row' : ''}`}>
+    <input type="checkbox" checked={checked} onChange={onToggle} aria-label={`${checked ? 'Mark incomplete' : 'Mark complete'}: ${task.label}`} />
+    <div className="task-text">
+      <button type="button" className="task-expand" aria-expanded={expanded} onClick={onExpand}><strong>{task.label}</strong><span aria-hidden="true">{expanded ? '−' : '+'}</span></button>
+      <small>{task.description}</small>
+      <span className="task-tags">{task.id === 'core' ? <Importance level={task.importance} /> : <Importance level="easy" />}{task.id === 'core' ? <span className="core-tag">Core task</span> : <span className="resource-tag">Learn</span>}</span>
+      {expanded ? <div className="task-guide"><div className="task-guide-heading"><strong>How to complete this in {durationLabel}</strong><span>Time-boxed checklist</span></div><ol>{(task.steps || []).map((step, index) => <li key={`${task.id}-step-${index}`}><span className="task-step-time">{step.minutes} min</span><span><strong>{step.title}</strong><small>{step.detail}</small></span></li>)}</ol></div> : null}
+    </div>
+    <span className="task-duration">{task.hours} {task.hours === 1 ? 'hour' : 'hours'}</span>
+  </article>;
+}
+
 function AuthScreen({ onAuthenticate, error, loading }) {
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
@@ -261,6 +276,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(initialDay.id);
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizDayId, setQuizDayId] = useState(null);
+  const [expandedTaskId, setExpandedTaskId] = useState(null);
   const [selectedWeek, setSelectedWeek] = useState(1);
   const importInput = useRef(null);
   const startDate = auth.user?.startDate || START_DATE;
@@ -381,6 +397,7 @@ export default function App() {
   const passedQuizCount = Object.values(progress.quizzes).filter((quiz) => quiz.passed).length;
   const weekPassedQuizCount = week.days.filter((day) => progress.quizzes[day.id]?.passed).length;
   const currentWeekDay = week.days.findIndex((day) => day.id === selectedDay.id);
+  const taskItemKey = (dayId, taskId) => `${activeCourseId}:${dayId}:${taskId}`;
 
   const selectDay = (day) => {
     setSelectedId(day.id);
@@ -539,16 +556,13 @@ export default function App() {
                 {selectedDay.rest ? <div className="rest-card"><span className="rest-icon">☼</span><div><strong>Rest is part of the plan</strong><p>Take today off. Resume with the next session tomorrow.</p></div></div> : <div className="task-list">
                   {visibleTasks.map((task) => {
                     const checked = Boolean(selectedTasks[task.id]);
-                    return <label key={task.id} className={`task-row ${checked ? 'checked' : ''} ${task.id === 'core' ? 'core-row' : ''}`}>
-                      <input type="checkbox" checked={checked} onChange={() => toggleTask(selectedDay.id, task.id)} />
-                      <span className="task-text"><strong>{task.label}</strong><small>{task.description}</small><span className="task-tags">{task.id === 'core' ? <Importance level={task.importance} /> : <Importance level="easy" />}{task.id === 'core' ? <span className="core-tag">Core task{progress.quizzes[selectedDay.id]?.passed ? ' · quiz passed' : ''}</span> : <span className="resource-tag">Learn</span>}</span></span>
-                      <span className="task-duration">{task.hours} {task.hours === 1 ? 'hour' : 'hours'}</span>
-                    </label>;
+                    const itemKey = taskItemKey(selectedDay.id, task.id);
+                    return <TaskCard key={task.id} task={task} checked={checked} expanded={expandedTaskId === itemKey} onToggle={() => toggleTask(selectedDay.id, task.id)} onExpand={() => setExpandedTaskId((previous) => previous === itemKey ? null : itemKey)} />;
                   })}
                 </div>}
                 {!selectedDay.rest && movedOut[selectedDay.id] ? <div className="reschedule-note">Unfinished tasks moved to {formatLongDate(schedule.find((day) => day.id === movedOut[selectedDay.id])?.date || selectedDay.date)}. <button onClick={() => updateProgress((previous) => { const rescheduled = { ...(previous.rescheduled || {}) }; delete rescheduled[selectedDay.id]; return { ...previous, rescheduled }; })}>Undo move</button></div> : null}
                 {!selectedDay.rest && !movedOut[selectedDay.id] && !visibleTasks.every((task) => selectedTasks[task.id]) ? <button className="reschedule-button" onClick={() => rescheduleUnfinished(selectedDay)}>↪ Move unfinished tasks to the next study day</button> : null}
-                {movedTaskRows.length ? <div className="makeup-panel"><span className="eyebrow">CATCH-UP TASKS</span><p>Carried over from earlier study days. Check them off here when finished.</p><div className="task-list">{movedTaskRows.map(({ task, sourceDay }) => <label key={`${sourceDay.id}-${task.id}`} className="task-row makeup-task"><input type="checkbox" checked={Boolean(progress.tasks[sourceDay.id]?.[task.id])} onChange={() => toggleTask(sourceDay.id, task.id)} /><span className="task-text"><strong>{task.label}</strong><small>From {formatShortDate(sourceDay.date)} · {task.description}</small><span className="task-tags"><Importance level={task.importance || 'easy'} />{task.id === 'core' ? <span className="core-tag">Core task</span> : null}</span></span><span className="task-duration">{task.hours}h</span></label>)}</div></div> : null}
+                {movedTaskRows.length ? <div className="makeup-panel"><span className="eyebrow">CATCH-UP TASKS</span><p>Carried over from earlier study days. Check them off here when finished.</p><div className="task-list">{movedTaskRows.map(({ task, sourceDay }) => { const itemKey = taskItemKey(sourceDay.id, task.id); return <TaskCard key={itemKey} task={task} checked={Boolean(progress.tasks[sourceDay.id]?.[task.id])} expanded={expandedTaskId === itemKey} onToggle={() => toggleTask(sourceDay.id, task.id)} onExpand={() => setExpandedTaskId((previous) => previous === itemKey ? null : itemKey)} />; })}</div></div> : null}
                 {movedSources.filter((sourceDay) => progress.tasks[sourceDay.id]?.core).map((sourceDay) => <div className="quiz-unlock" key={`makeup-quiz-${sourceDay.id}`}><div><span className="quiz-unlock-icon">✓</span><span><strong>Core task complete · {sourceDay.title}</strong><small>{progress.quizzes[sourceDay.id]?.passed ? `Knowledge check passed · ${progress.quizzes[sourceDay.id].score}/${progress.quizzes[sourceDay.id].total}` : 'Your knowledge check is ready.'}</small></span></div><button className="secondary-button" onClick={() => { setQuizDayId(sourceDay.id); setQuizOpen((open) => quizDayId === sourceDay.id ? !open : true); }}>{quizDayId === sourceDay.id && quizOpen ? 'Hide check' : 'Take knowledge check'} <span>→</span></button></div>)}
                 {quizOpen && quizDayId && movedSources.some((sourceDay) => sourceDay.id === quizDayId && progress.tasks[sourceDay.id]?.core) ? (() => { const sourceDay = schedule.find((day) => day.id === quizDayId); return <Quiz key={sourceDay.id} day={sourceDay} quizResult={progress.quizzes[sourceDay.id]} onSave={saveQuiz} />; })() : null}
                 {!selectedDay.rest && selectedDay.resourceUrl ? <a className="resource-link" href={selectedDay.resourceUrl} target="_blank" rel="noreferrer"><span className="resource-icon">↗</span><span><small>TASK RESOURCE · {selectedDay.resource}</small><strong>{selectedDay.resourceTitle}</strong></span><span className="external-arrow">↗</span></a> : null}

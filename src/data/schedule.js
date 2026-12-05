@@ -577,6 +577,29 @@ function formatDate(date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
+function makeTaskSteps(taskId, hours, lessonTitle, description) {
+  const minutes = hours * 60;
+  const steps = taskId === 'learn'
+    ? [
+      ['Set a learning goal', `Read the lesson title and description: ${lessonTitle}. Write one thing you want to understand.`, 0.1],
+      ['Study the lesson', `Use the linked reading or video to learn the main idea. Pause to note key terms and follow one example related to: ${description}`, 0.45],
+      ['Practise from memory', 'Close or pause the resource and recreate the example yourself. Change one input or detail and observe what happens.', 0.35],
+      ['Check your understanding', 'Write two takeaways and one question to revisit. Keep the notes short and specific.', 0.1],
+    ]
+    : [
+      ['Break down the deliverable', `Turn this task into a small checklist: ${description}`, 0.1],
+      ['Build the result', 'Work through the checklist one item at a time. Aim for a small, working result before polishing.', 0.55],
+      ['Run and review it', 'Try the result with a normal example and one edge case. Fix the most important issue you find.', 0.25],
+      ['Save your work', 'Save the code, notes, or artifact. Record what works and the next step if anything remains.', 0.1],
+    ];
+  let assigned = 0;
+  return steps.map(([title, detail, share], index) => {
+    const stepMinutes = index === steps.length - 1 ? minutes - assigned : Math.round(minutes * share);
+    assigned += stepMinutes;
+    return { title, detail, minutes: stepMinutes };
+  });
+}
+
 export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') {
   const courseData = {
     'ai-engineer': { courses, resources: dailyResources },
@@ -613,8 +636,8 @@ export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') 
         importance,
         spacedReviews: [],
         tasks: [
-          { id: 'learn', label: `Learn · ${title}`, description, hours: learnHours[lessonIndex] },
-          { id: 'core', label: 'Core task', description: coreDescription, hours: coreHours[lessonIndex], importance },
+          { id: 'learn', label: `Learn · ${title}`, description, hours: learnHours[lessonIndex], steps: makeTaskSteps('learn', learnHours[lessonIndex], title, description) },
+          { id: 'core', label: 'Core task', description: coreDescription, hours: coreHours[lessonIndex], importance, steps: makeTaskSteps('core', coreHours[lessonIndex], title, coreDescription) },
         ],
       };
     });

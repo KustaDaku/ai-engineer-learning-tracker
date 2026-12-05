@@ -308,15 +308,20 @@ h1, h2, h3 { font-family: Manrope, 'DM Sans', sans-serif; color: var(--ink); }
 .day-switcher button { width: 31px; height: 31px; border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer; color: #627067; }
 .day-switcher button:hover { border-color: #b7c9bc; color: #214e3a; }
 .task-list { display: grid; gap: 11px; }
-.task-row { display: flex; gap: 14px; align-items: flex-start; padding: 19px 17px; min-height: 104px; background: #fff; border: 1px solid #e5e9e5; border-radius: 11px; cursor: pointer; position: relative; transition: border-color .15s ease, background .15s ease; }
+.task-row { display: flex; gap: 14px; align-items: flex-start; padding: 19px 17px; min-height: 104px; background: #fff; border: 1px solid #e5e9e5; border-radius: 11px; position: relative; transition: border-color .15s ease, background .15s ease; }
 .task-row:hover { border-color: #cbd8ce; }
 .task-row.checked { background: #f7faf7; }
 .task-row input { appearance: none; width: 19px; height: 19px; flex: 0 0 19px; border-radius: 6px; border: 1px solid #c8d2ca; background: #fff; margin: 1px 0 0; cursor: pointer; display: grid; place-items: center; }
 .task-row input:checked { border-color: #438261; background: #438261; }
 .task-row input:checked::after { content: '✓'; color: white; font-size: 13px; line-height: 1; }
 .task-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.task-text > strong { font-size: 13px; font-weight: 700; line-height: 1.45; }
+.task-expand { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.task-expand > strong { font-size: 13px; font-weight: 700; line-height: 1.45; }
+.task-expand > span { width: 22px; height: 22px; flex: 0 0 22px; display: grid; place-items: center; border-radius: 7px; background: #f1f5f1; color: #55705d; font-size: 17px; line-height: 1; }
+.task-expand:hover > strong { color: #28774e; }
+.task-expand:focus-visible { outline-offset: 4px; }
 .checked .task-text > strong { color: #66736b; text-decoration: line-through; text-decoration-color: #a7b2aa; }
+.checked .task-expand > strong { color: #66736b; text-decoration: line-through; text-decoration-color: #a7b2aa; }
 .task-text > small { color: #758078; font-size: 11px; line-height: 1.5; margin-top: 4px; }
 .task-tags { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-top: 9px; }
 .importance { display: inline-flex; align-items: center; gap: 5px; border-radius: 12px; padding: 3px 7px; font-weight: 700; font-size: 9px; white-space: nowrap; }
@@ -330,6 +335,22 @@ h1, h2, h3 { font-family: Manrope, 'DM Sans', sans-serif; color: var(--ink); }
 .resource-tag, .core-tag { font-size: 10px; color: #78837c; }
 .core-tag { color: #53675a; font-weight: 600; }
 .task-duration { font-size: 10px; color: #7d8880; white-space: nowrap; margin: 2px 2px 0 auto; }
+.task-guide { margin-top: 15px; padding: 16px; border: 1px solid #e4ebe4; border-radius: 10px; background: #f9fbf9; }
+.task-guide-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 11px; border-bottom: 1px solid #e7eee8; }
+.task-guide-heading > strong { color: #344d3c; font-size: 14px; line-height: 1.4; }
+.task-guide-heading > span { color: #68766c; font-size: 11px; white-space: nowrap; }
+.task-guide ol { display: grid; gap: 14px; margin: 13px 0 0; padding: 0; list-style: none; }
+.task-guide li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; align-items: start; }
+.task-step-time { padding: 5px 6px; border-radius: 6px; background: #eaf3ec; color: #327148; font-size: 11px; font-weight: 800; text-align: center; white-space: nowrap; }
+.task-guide li > span:last-child { display: grid; gap: 4px; }
+.task-guide li strong { color: #34483a; font-size: 14px; line-height: 1.45; }
+.task-guide li small { margin: 0; color: #58675d; font-size: 13px; line-height: 1.6; }
+.app-shell:is(.course-theme-python, .course-theme-react, .course-theme-typescript, .course-theme-cybersecurity, .course-theme-csharp) .task-expand:hover > strong { color: var(--course-accent-dark); }
+.app-shell:is(.course-theme-python, .course-theme-react, .course-theme-typescript, .course-theme-cybersecurity, .course-theme-csharp) .task-expand > span { background: var(--course-accent-soft); color: var(--course-accent-dark); }
+.app-shell:is(.course-theme-python, .course-theme-react, .course-theme-typescript, .course-theme-cybersecurity, .course-theme-csharp) .task-guide { border-color: var(--course-accent-border); background: var(--course-accent-pale); }
+.app-shell:is(.course-theme-python, .course-theme-react, .course-theme-typescript, .course-theme-cybersecurity, .course-theme-csharp) .task-guide-heading { border-bottom-color: var(--course-accent-border); }
+.app-shell:is(.course-theme-python, .course-theme-react, .course-theme-typescript, .course-theme-cybersecurity, .course-theme-csharp) .task-guide-heading > strong { color: var(--course-accent-dark); }
+.app-shell:is(.course-theme-python, .course-theme-react, .course-theme-typescript, .course-theme-cybersecurity, .course-theme-csharp) .task-step-time { background: var(--course-accent-soft); color: var(--course-accent-dark); }
 .resource-link { display: flex; align-items: center; gap: 12px; padding: 14px 15px; border: 1px solid #8bc7a0; border-left: 4px solid #198754; border-radius: 11px; margin-top: 14px; background: linear-gradient(110deg, #e8f7ed 0%, #f5fbf6 100%); color: #164d30; text-decoration: none; box-shadow: 0 3px 10px rgba(25,135,84,.12); transition: transform .16s ease, box-shadow .16s ease, background .16s ease; }
 .resource-link:hover { background: linear-gradient(110deg, #d9f1e1 0%, #eef9f1 100%); border-color: #4ba66d; box-shadow: 0 6px 16px rgba(25,135,84,.2); transform: translateY(-1px); }
 .resource-link:focus-visible { outline: 3px solid #198754; outline-offset: 3px; }
