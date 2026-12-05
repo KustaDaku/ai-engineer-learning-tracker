@@ -470,6 +470,41 @@ const cyberSecurityCourses = [
   ]},
 ];
 
+const cSharpCourses = [
+  { name: 'C# foundations', quiz: 'csharp', days: [
+    ['Set up .NET and run a C# program', 'Install the .NET SDK, create a console app, and run it.', 'moderate', 'Create and run a small console application from the terminal.'],
+    ['Variables and built-in types', 'Use strings, numbers, booleans, and type inference with var.', 'easy', 'Write a typed profile summary using interpolated strings.'],
+    ['Operators and expressions', 'Calculate values and compare data with common operators.', 'moderate', 'Build a unit converter that reports clear results.'],
+    ['Conditions and switch expressions', 'Choose program behavior with if, else, and switch.', 'moderate', 'Create a menu that responds to several user choices.'],
+    ['Loops and input', 'Repeat work with for, foreach, and while; read console input.', 'moderate', 'Build a number guessing game with input validation.'],
+    ['Week 1 console project', 'Combine variables, conditions, loops, and user input.', 'critical', 'Finish a small interactive console quiz and explain its control flow.'],
+  ]},
+  { name: 'Methods and collections', quiz: 'csharp', days: [
+    ['Methods and parameters', 'Create reusable methods with parameters and return values.', 'moderate', 'Refactor repeated code into small named methods.'],
+    ['Arrays and List<T>', 'Store ordered items and add, remove, and find values.', 'moderate', 'Build an in-memory shopping list.'],
+    ['Dictionaries and sets', 'Store values by key and work with unique items.', 'moderate', 'Create a word counter using a dictionary.'],
+    ['Classes and objects', 'Define a simple class and create objects from it.', 'moderate', 'Model a Book with a title, author, and display method.'],
+    ['Properties and constructors', 'Encapsulate data using properties and initialize objects.', 'critical', 'Create a class that validates its initial values.'],
+    ['Week 2 object-oriented build', 'Combine methods, collections, and a few simple classes.', 'critical', 'Build a console-based contact manager.'],
+  ]},
+  { name: 'Modern C# and application structure', quiz: 'csharp', days: [
+    ['Interfaces and composition', 'Define contracts and combine small collaborating classes.', 'moderate', 'Use an interface to separate a service from its caller.'],
+    ['Inheritance and polymorphism', 'Understand base classes and choose composition when suitable.', 'moderate', 'Model two related types and compare inheritance with composition.'],
+    ['Exceptions and debugging', 'Read exceptions, handle expected errors, and use the debugger.', 'critical', 'Add clear validation and debug a deliberately introduced issue.'],
+    ['LINQ fundamentals', 'Filter, project, sort, and summarize collections with LINQ.', 'moderate', 'Summarise a collection of sample orders with LINQ.'],
+    ['Files and JSON', 'Read and write files and serialize simple data as JSON.', 'moderate', 'Save and reload a small collection of records.'],
+    ['Week 3 tested app', 'Combine a small model, file storage, and tested behavior.', 'critical', 'Build a tested expense tracker that saves data locally.'],
+  ]},
+  { name: 'C# portfolio project', quiz: 'csharp', days: [
+    ['Plan a useful console or web app', 'Choose a project, define its users, and sketch the main workflow.', 'moderate', 'Write a short scope and list the main domain types.'],
+    ['Build the core workflow', 'Implement the primary feature using clear methods and types.', 'critical', 'Complete one end-to-end user workflow.'],
+    ['Add persistence and validation', 'Save suitable data and handle invalid input or missing files.', 'critical', 'Add persistence and helpful validation messages.'],
+    ['Add tests', 'Test important behavior and likely edge cases.', 'critical', 'Write unit tests for the key domain logic.'],
+    ['Polish and document', 'Improve naming and project structure, then document setup.', 'moderate', 'Run from a clean checkout and write a useful README.'],
+    ['Publish and present', 'Share the project and describe what you learned and would improve.', 'critical', 'Publish a C# project with a short demo and known limitations.'],
+  ]},
+];
+
 const frontendResources = {
   react: [
     ['https://react.dev/learn', 'React: Quick Start and components'],
@@ -489,6 +524,21 @@ const frontendResources = {
     ['https://www.nist.gov/cyberframework', 'NIST: Cybersecurity Framework'],
     ['https://tryhackme.com/path/outline/presecurity', 'TryHackMe: Pre Security learning path'],
   ],
+  csharp: [
+    ['https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/overview', 'Microsoft Learn: Tour of C#'],
+    ['https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/', 'Microsoft Learn: C# fundamentals'],
+    ['https://learn.microsoft.com/en-us/dotnet/csharp/linq/', 'Microsoft Learn: LINQ in C#'],
+    ['https://dotnet.microsoft.com/en-us/learn/csharp', '.NET: Learn C#'],
+  ],
+};
+
+const courseVideos = {
+  'ai-engineer': { url: 'https://www.youtube.com/watch?v=i_LwzRVP7bg', title: 'Machine Learning for Everybody · Full Course' },
+  python: { url: 'https://www.youtube.com/watch?v=rfscVS0vtbw', title: 'Learn Python · Full Course for Beginners' },
+  react: { url: 'https://www.youtube.com/watch?v=x4rFhThSX04', title: 'Learn React JS · Beginner Tutorial and Projects' },
+  typescript: { url: 'https://www.youtube.com/watch?v=SpwzRDUQ1GI', title: 'Learn TypeScript · Full Course for Beginners' },
+  cybersecurity: { url: 'https://www.youtube.com/watch?v=9HOpanT0GRs', title: 'Harvard CS50 · Introduction to Cybersecurity' },
+  csharp: { url: 'https://www.youtube.com/watch?v=Z5JS36NlJiU', title: 'C# for Beginners · Full Course' },
 };
 
 const frontendResourceWeeks = (courseGroups, courseId) => courseGroups.map((course, weekIndex) => course.days.map((_, dayIndex) => {
@@ -499,6 +549,7 @@ const frontendResourceWeeks = (courseGroups, courseId) => courseGroups.map((cour
 const reactResourceWeeks = frontendResourceWeeks(reactCourses, 'react');
 const typescriptResourceWeeks = frontendResourceWeeks(typescriptCourses, 'typescript');
 const cybersecurityResourceWeeks = frontendResourceWeeks(cyberSecurityCourses, 'cybersecurity');
+const cSharpResourceWeeks = frontendResourceWeeks(cSharpCourses, 'csharp');
 
 export const COURSE_LIST = [
   { id: 'ai-engineer', name: 'AI Engineer', title: 'AI Engineer foundation', description: 'A practical path from Python basics to a finished AI project.' },
@@ -506,6 +557,7 @@ export const COURSE_LIST = [
   { id: 'react', name: 'React', title: 'React development', description: 'Learn components, state, data, accessibility, testing, and build a React portfolio app.' },
   { id: 'typescript', name: 'TypeScript', title: 'TypeScript programming', description: 'Learn safe types, data modeling, async code, and build a typed application.' },
   { id: 'cybersecurity', name: 'Cybersecurity', title: 'Cybersecurity fundamentals', description: 'Build defensive security awareness, understand common risks, and practice safely in authorized learning environments.' },
+  { id: 'csharp', name: 'C#', title: 'C# programming', description: 'Learn modern C# fundamentals, object-oriented design, LINQ, testing, and build a portfolio project.' },
 ];
 
 const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -532,6 +584,7 @@ export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') 
     react: { courses: reactCourses, resources: reactResourceWeeks },
     typescript: { courses: typescriptCourses, resources: typescriptResourceWeeks },
     cybersecurity: { courses: cyberSecurityCourses, resources: cybersecurityResourceWeeks },
+    csharp: { courses: cSharpCourses, resources: cSharpResourceWeeks },
   }[courseId] || { courses, resources: dailyResources };
   const selectedCourses = courseData.courses;
   const resources = courseData.resources;
@@ -556,7 +609,7 @@ export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') 
       return {
         id: dateText, date: dateText, weekday, week: weekIndex + 1, courseId,
         hours: studyHours[lessonIndex], rest: false, title, description,
-        resource: resourceName, resourceTitle, resourceUrl, quizTopic: course.quiz,
+        resource: resourceName, resourceTitle, resourceUrl, videoUrl: courseVideos[courseId]?.url, videoTitle: courseVideos[courseId]?.title, quizTopic: course.quiz,
         importance,
         spacedReviews: [],
         tasks: [

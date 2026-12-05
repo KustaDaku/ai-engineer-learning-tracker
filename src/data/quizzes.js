@@ -31,6 +31,14 @@ const questionSets = {
     { q: 'Why should a backup restore be tested?', options: ['To confirm data can actually be recovered', 'To expose the backup publicly', 'To remove the need for updates'], answer: 0, why: 'A backup is useful only if it can be restored when needed.' },
     { q: 'Where should security practice take place?', options: ['In an authorized, purpose-built lab within its stated scope', 'Against any public system found online', 'On a coworker’s account without asking'], answer: 0, why: 'Practice must be explicitly authorized and stay within a defined, safe scope.' },
   ],
+  csharp: [
+    { q: 'What does the .NET SDK provide?', options: ['Tools to create, build, and run .NET applications', 'A database password manager', 'A browser theme'], answer: 0, why: 'The SDK includes tools needed to develop and build .NET applications.' },
+    { q: 'What is a method used for?', options: ['Naming a reusable unit of behavior', 'Automatically creating a database', 'Changing a value into a class'], answer: 0, why: 'Methods let you organize behavior into named, reusable operations.' },
+    { q: 'What does a constructor do?', options: ['Initializes a new object', 'Deletes a project folder', 'Runs every method in a class'], answer: 0, why: 'A constructor runs when an object is created and can establish its initial state.' },
+    { q: 'What does LINQ help you do?', options: ['Query and transform collections', 'Compile CSS stylesheets', 'Authenticate a user automatically'], answer: 0, why: 'LINQ provides a consistent way to filter, sort, and project data from collections.' },
+    { q: 'Why use an interface?', options: ['To describe a contract that implementations can follow', 'To make every class inherit from one base class', 'To store all application data'], answer: 0, why: 'Interfaces describe available behavior and help decouple callers from implementations.' },
+    { q: 'What should unit tests focus on?', options: ['Expected behavior of a small unit of code', 'Only the application logo', 'The number of files in a project'], answer: 0, why: 'Unit tests provide fast feedback about focused pieces of behavior.' },
+  ],
   data: [
     { q: 'What is a DataFrame?', options: ['A table-like data structure', 'A Python loop', 'A model accuracy score'], answer: 0, why: 'A pandas DataFrame stores data in labeled rows and columns.' },
     { q: 'Why inspect data types after loading a CSV?', options: ['To catch columns interpreted in an unsuitable format', 'To train a neural network automatically', 'To hide missing values'], answer: 0, why: 'Data may be read as the wrong type, which affects analysis and modelling.' },
