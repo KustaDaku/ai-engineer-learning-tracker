@@ -335,6 +335,7 @@ export function buildSchedule(startDate = START_DATE) {
         hours: studyHours[lessonIndex], rest: false, title, description,
         resource: resourceName, resourceTitle, resourceUrl, quizTopic: course.quiz,
         importance,
+        spacedReviews: [],
         tasks: [
           { id: 'learn', label: `Learn · ${title}`, description, hours: learnHours[lessonIndex] },
           { id: 'core', label: 'Core task', description: coreDescription, hours: coreHours[lessonIndex], importance },
@@ -343,7 +344,16 @@ export function buildSchedule(startDate = START_DATE) {
     });
     return { number: weekIndex + 1, title: course.name, dateStart: formatDate(firstDay), dateEnd: formatDate(addDays(firstDay, 6)), days };
   });
-  return { weeks: planWeeks, schedule: planWeeks.flatMap((week) => week.days) };
+  const schedule = planWeeks.flatMap((week) => week.days);
+  const studyDays = schedule.filter((day) => !day.rest);
+  studyDays.forEach((day, dayIndex) => {
+    day.spacedReviews = [1, 3, 7, 14, 30, 60]
+      .map((interval) => ({ interval, source: studyDays[dayIndex - interval] }))
+      .filter(({ source }) => source)
+      .slice(-3)
+      .map(({ interval, source }) => ({ interval, sourceDate: source.date, sourceTitle: source.title }));
+  });
+  return { weeks: planWeeks, schedule };
 }
 
 const defaultPlan = buildSchedule();

@@ -3,7 +3,7 @@ import { buildSchedule, currentDayIndex, formatLongDate, formatShortDate, schedu
 import { getQuiz } from './data/quizzes.js';
 
 const initialDay = defaultSchedule[currentDayIndex()];
-const EMPTY_PROGRESS = { tasks: {}, quizzes: {}, rescheduled: {} };
+const EMPTY_PROGRESS = { tasks: {}, quizzes: {}, rescheduled: {}, reviews: {}, capstoneLinks: {} };
 
 async function apiRequest(action, payload) {
   const response = await fetch(`./api.php?action=${action}`, {
@@ -32,7 +32,11 @@ function rebaseProgress(progress, fromSchedule, toSchedule) {
   const tasks = Object.fromEntries(Object.entries(progress.tasks || {}).flatMap(([dayId, values]) => ids.has(dayId) ? [[ids.get(dayId), values]] : []));
   const quizzes = Object.fromEntries(Object.entries(progress.quizzes || {}).flatMap(([dayId, value]) => ids.has(dayId) ? [[ids.get(dayId), value]] : []));
   const rescheduled = Object.fromEntries(Object.entries(progress.rescheduled || {}).flatMap(([fromId, toId]) => ids.has(fromId) && ids.has(toId) ? [[ids.get(fromId), ids.get(toId)]] : []));
-  return { ...progress, tasks, quizzes, rescheduled };
+  const reviews = Object.fromEntries(Object.entries(progress.reviews || {}).flatMap(([reviewId, value]) => {
+    const [dayId, interval] = reviewId.split(':');
+    return ids.has(dayId) ? [[`${ids.get(dayId)}:${interval}`, value]] : [];
+  }));
+  return { ...progress, tasks, quizzes, rescheduled, reviews };
 }
 
 function Icon({ children, className = '' }) {
@@ -135,15 +139,18 @@ function Quiz({ day, quizResult, onSave }) {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    setAnswers({});
-    setResult(null);
-  }, [day.id]);
+    const latestAttempt = quizResult?.attempts?.at(-1);
+    setAnswers(latestAttempt?.answers || {});
+    setResult(latestAttempt ? { score: latestAttempt.score, total: latestAttempt.total, passed: latestAttempt.passed, attempts: quizResult.attempts } : null);
+  }, [day.id, quizResult?.attempts?.length]);
 
   const submit = (event) => {
     event.preventDefault();
     if (Object.keys(answers).length !== questions.length) return;
     const score = questions.reduce((sum, question, index) => sum + (answers[index] === question.answer ? 1 : 0), 0);
-    const outcome = { score, total: questions.length, passed: score >= Math.ceil(questions.length * 0.67) };
+    const passed = score >= Math.ceil(questions.length * 0.67);
+    const attempts = [...(quizResult?.attempts || []), { score, total: questions.length, passed, answers: { ...answers }, at: new Date().toISOString() }];
+    const outcome = { score, total: questions.length, passed, attempts };
     setResult(outcome);
     onSave(day.id, outcome);
   };
@@ -152,9 +159,9 @@ function Quiz({ day, quizResult, onSave }) {
     <section className="quiz-panel" aria-live="polite">
       <div className="quiz-heading">
         <div><span className="eyebrow">CORE TASK CHECK</span><h3>Quick knowledge check</h3></div>
-        <span className="quiz-count">{questions.length} questions · pass 2 to complete</span>
+      <span className="quiz-count">{questions.length} questions · pass {Math.ceil(questions.length * 0.67)} to complete</span>
       </div>
-      {quizResult?.passed && !result ? <div className="passed-note"><span className="passed-mark">✓</span><div><strong>Check passed</strong><span>Your saved result: {quizResult.score}/{quizResult.total}. You can take it again any time.</span></div></div> : null}
+      {quizResult && !result ? <div className={quizResult.passed ? 'passed-note' : 'retry-note'}><span className="passed-mark">{quizResult.passed ? '✓' : '↻'}</span><div><strong>{quizResult.passed ? 'Check passed' : 'Keep practising'}</strong><span>Latest score: {quizResult.score}/{quizResult.total} · {quizResult.attempts?.length || 1} attempt{(quizResult.attempts?.length || 1) === 1 ? '' : 's'}. Review the explanations below, then try again.</span></div></div> : null}
       <form onSubmit={submit}>
         {questions.map((question, questionIndex) => (
           <fieldset className="question" key={`${day.id}-${questionIndex}`}>
@@ -167,15 +174,15 @@ function Quiz({ day, quizResult, onSave }) {
                 </label>
               ))}
             </div>
-            {result && answers[questionIndex] !== undefined ? <p className={`answer-feedback ${answers[questionIndex] === question.answer ? 'correct' : 'incorrect'}`}>{answers[questionIndex] === question.answer ? `Correct. ${question.why}` : `Review: ${question.why}`}</p> : null}
+            {result && answers[questionIndex] !== undefined ? <div className={`answer-feedback ${answers[questionIndex] === question.answer ? 'correct' : 'incorrect'}`}><strong>{answers[questionIndex] === question.answer ? 'Correct answer' : `Correct answer: ${question.options[question.answer]}`}</strong><p>{question.why}</p></div> : null}
           </fieldset>
         ))}
         <div className="quiz-footer">
           <span className="muted">{Object.keys(answers).length} of {questions.length} answered</span>
-          <button className="primary-button" type="submit" disabled={Object.keys(answers).length !== questions.length}>Check answers <span aria-hidden="true">→</span></button>
+          {!result ? <button className="primary-button" type="submit" disabled={Object.keys(answers).length !== questions.length}>Check answers <span aria-hidden="true">→</span></button> : <button className="primary-button" type="button" onClick={() => { setAnswers({}); setResult(null); }}>Try again <span aria-hidden="true">↻</span></button>}
         </div>
       </form>
-      {result ? <div className={`result-banner ${result.passed ? 'success' : 'retry'}`} role="status"><strong>{result.passed ? 'Nice work — check passed.' : 'Keep practising and try again.'}</strong><span>You scored {result.score} out of {result.total}.{result.passed ? ' Your result is saved.' : ' You need 2 correct answers to pass.'}</span></div> : null}
+      {result ? <div className={`result-banner ${result.passed ? 'success' : 'retry'}`} role="status"><strong>{result.passed ? 'Nice work — check passed.' : 'Review the explanations and try again.'}</strong><span>You scored {result.score} out of {result.total}. Attempt {result.attempts.length} is saved to your progress.</span></div> : null}
     </section>
   );
 }
@@ -189,7 +196,7 @@ const CAPSTONE_MILESTONES = [
   { id: 'publish', title: 'Package and present the project', weeks: 'Week 13', items: ['Write setup instructions and project README', 'Add sample questions and answers', 'Record a demo or prepare a local walkthrough'] },
 ];
 
-function CapstoneView({ progress, onToggle, onOpenWeek }) {
+function CapstoneView({ progress, onToggle, onOpenWeek, onSaveLink }) {
   const checks = progress.capstone || {};
   const total = CAPSTONE_MILESTONES.reduce((sum, milestone) => sum + milestone.items.length, 0);
   const done = Object.values(checks).filter(Boolean).length;
@@ -197,13 +204,13 @@ function CapstoneView({ progress, onToggle, onOpenWeek }) {
     <div className="feature-intro"><span className="eyebrow">FINAL PROJECT · DOCUMENT ASSISTANT</span><h2>Capstone milestones</h2><p>Build a document question answering assistant that retrieves relevant passages, responds with source references, and is easy to run and evaluate.</p><div className="capstone-summary"><ProgressBar value={done / total * 100} label="Capstone deliverable progress"/><strong>{done} of {total} deliverables complete</strong></div></div>
     <div className="milestone-list">{CAPSTONE_MILESTONES.map((milestone, index) => {
       const completed = milestone.items.filter((_, itemIndex) => checks[`${milestone.id}-${itemIndex}`]).length;
-      return <article className={`milestone-card ${completed === milestone.items.length ? 'complete' : ''}`} key={milestone.id}><div className="milestone-heading"><span className="milestone-number">{String(index + 1).padStart(2, '0')}</span><div><span className="eyebrow">{milestone.weeks}</span><h3>{milestone.title}</h3></div><span className="milestone-count">{completed}/{milestone.items.length}</span></div><div className="deliverable-list">{milestone.items.map((item, itemIndex) => { const key = `${milestone.id}-${itemIndex}`; return <label key={key} className={`deliverable ${checks[key] ? 'checked' : ''}`}><input type="checkbox" checked={Boolean(checks[key])} onChange={() => onToggle(key)}/><span>{item}</span></label>; })}</div><button className="milestone-week-link" onClick={() => onOpenWeek(Number(milestone.weeks.match(/\d+/)?.[0] || 13))}>Open related study week →</button></article>;
+      return <article className={`milestone-card ${completed === milestone.items.length ? 'complete' : ''}`} key={milestone.id}><div className="milestone-heading"><span className="milestone-number">{String(index + 1).padStart(2, '0')}</span><div><span className="eyebrow">{milestone.weeks}</span><h3>{milestone.title}</h3></div><span className="milestone-count">{completed}/{milestone.items.length}</span></div><div className="deliverable-list">{milestone.items.map((item, itemIndex) => { const key = `${milestone.id}-${itemIndex}`; const link = progress.capstoneLinks?.[key] || ''; return <div key={key} className={`deliverable-entry ${checks[key] ? 'checked' : ''}`}><label className="deliverable"><input type="checkbox" checked={Boolean(checks[key])} onChange={() => onToggle(key)}/><span>{item}</span></label><div className="deliverable-link-row"><input type="url" aria-label={`Link for ${item}`} placeholder="Add a link to code, document, or demo" value={link} onChange={(event) => onSaveLink(key, event.target.value)}/>{link ? <a href={link} target="_blank" rel="noreferrer">Open ↗</a> : null}</div></div>; })}</div><button className="milestone-week-link" onClick={() => onOpenWeek(Number(milestone.weeks.match(/\d+/)?.[0] || 13))}>Open related study week →</button></article>;
     })}</div>
     <button className="secondary-button capstone-schedule-link" onClick={() => onOpenWeek(13)}>Open final study week <span>→</span></button>
   </section>;
 }
 
-function WeeklyReview({ week, progress, onChangeWeek, onOpenDay, schedule, weeks }) {
+function WeeklyReview({ week, progress, onChangeWeek, onOpenDay, onToggleReview, schedule, weeks }) {
   const days = week.days.filter((day) => !day.rest);
   const tasksDone = days.reduce((sum, day) => sum + day.tasks.filter((task) => progress.tasks[day.id]?.[task.id]).length, 0);
   const taskCount = days.reduce((sum, day) => sum + day.tasks.length, 0);
@@ -222,6 +229,7 @@ function WeeklyReview({ week, progress, onChangeWeek, onOpenDay, schedule, weeks
         {!tasksDone ? <p className="review-empty">Completed tasks will appear here as you check them off.</p> : null}
       </article>
       <article className="review-card next-review"><span className="eyebrow">WHAT’S NEXT</span><h3>{nextTasks.length ? 'Pick up where you left off' : followingWeek ? `Continue to week ${followingWeek.number}` : 'Plan complete'}</h3>
+        {days.flatMap((day) => (day.spacedReviews || []).map((review) => ({ day, review }))).filter(({ day, review }) => !progress.reviews?.[`${day.id}:${review.interval}`]).slice(0, 3).length ? <div className="spaced-review-list"><strong>Spaced review · recall from memory</strong>{days.flatMap((day) => (day.spacedReviews || []).map((review) => ({ day, review }))).filter(({ day, review }) => !progress.reviews?.[`${day.id}:${review.interval}`]).slice(0, 3).map(({ day, review }) => <label key={`${day.id}:${review.interval}`} className="spaced-review-item"><input type="checkbox" checked={Boolean(progress.reviews?.[`${day.id}:${review.interval}`])} onChange={() => onToggleReview(`${day.id}:${review.interval}`)}/><span><b>{review.sourceTitle}</b><small>Review {review.interval} study sessions later · Recall the key idea without looking.</small></span></label>)}</div> : null}
         {nextTasks.length ? nextTasks.map(({ day, task }) => { const assignedDay = progress.rescheduled?.[day.id] ? schedule.find((item) => item.id === progress.rescheduled[day.id]) : day; return <button className="next-task" key={`${day.id}-${task.id}`} onClick={() => onOpenDay(assignedDay)}><span><strong>{task.label}</strong><small>{assignedDay === day ? formatShortDate(day.date) : `Catch-up · ${formatShortDate(assignedDay.date)}`} · {assignedDay.title}</small></span><span>→</span></button>; }) : followingWeek ? <p className="review-empty">{followingWeek.title} starts {formatShortDate(followingWeek.dateStart)}. Open the schedule to see its sessions.</p> : <p className="review-empty">You have completed all planned weeks.</p>}
       </article>
     </div>
@@ -401,6 +409,8 @@ export default function App() {
 
   const saveQuiz = (dayId, result) => setProgress((previous) => ({ ...previous, quizzes: { ...previous.quizzes, [dayId]: result } }));
   const toggleCapstone = (key) => setProgress((previous) => ({ ...previous, capstone: { ...(previous.capstone || {}), [key]: !previous.capstone?.[key] } }));
+  const saveCapstoneLink = (key, url) => setProgress((previous) => ({ ...previous, capstoneLinks: { ...(previous.capstoneLinks || {}), [key]: url } }));
+  const toggleReview = (key) => setProgress((previous) => ({ ...previous, reviews: { ...(previous.reviews || {}), [key]: !previous.reviews?.[key] } }));
   const currentWeek = weeks[selectedWeek - 1];
 
   return (
@@ -420,6 +430,7 @@ export default function App() {
         </nav>
         <div className="sidebar-divider" />
         <div className="sidebar-label">YOUR TARGET</div>
+        <label className="sidebar-plan-date"><span>PLAN START</span><input type="date" value={startDate} onChange={(event) => changePlanStartDate(event.target.value)} aria-label="Choose your plan start date" /></label>
         <strong className="target-name">AI Engineer foundation</strong>
         <span className="target-dates">Ends {formatLongDate(schedule[schedule.length - 1].date)}</span>
         <ProgressBar value={completionPercent} label="Overall study-hour progress" />
@@ -430,12 +441,12 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div><span className="top-date">{formatLongDate(selectedDay.date).toUpperCase()}</span><span className="saved-label"><span /> Saved to your account · {auth.user.name}</span></div>
-          <div className="top-actions"><label className="plan-date-control"><span>PLAN START</span><input type="date" value={startDate} onChange={(event) => changePlanStartDate(event.target.value)} aria-label="Choose your plan start date" /></label><button className="backup-button" onClick={exportProgress}>↓ Export backup</button><button className="backup-button" onClick={() => importInput.current?.click()}>↑ Import backup</button><input ref={importInput} type="file" accept="application/json,.json" onChange={importProgress} hidden /><button className="today-button" onClick={() => selectDay(schedule[currentDayIndex(schedule, startDate)])}><Icon>▣</Icon> Jump to today</button><button className="signout-button" onClick={logout}>Log out</button></div>
+          <div className="top-actions"><button className="backup-button" onClick={exportProgress}>↓ Export backup</button><button className="backup-button" onClick={() => importInput.current?.click()}>↑ Import backup</button><input ref={importInput} type="file" accept="application/json,.json" onChange={importProgress} hidden /><button className="today-button" onClick={() => selectDay(schedule[currentDayIndex(schedule, startDate)])}><Icon>▣</Icon> Jump to today</button><button className="signout-button" onClick={logout}>Log out</button></div>
         </header>
 
         <div className="page-title"><div><h1>{view === 'schedule' ? 'Study schedule' : view === 'checks' ? 'Knowledge checks' : view === 'weekly' ? 'Weekly reviews' : view === 'capstone' ? 'Capstone tracker' : 'Your learning dashboard'}</h1><p>A practical path from Python basics to a finished AI project.</p></div></div>
 
-        {view === 'capstone' ? <CapstoneView progress={progress} onToggle={toggleCapstone} onOpenWeek={(number) => { setSelectedWeek(number); setView('schedule'); }} /> : view === 'weekly' ? <WeeklyReview week={weeks[selectedWeek - 1]} progress={progress} schedule={schedule} weeks={weeks} onChangeWeek={setSelectedWeek} onOpenDay={(day) => { selectDay(day); setView('dashboard'); }} /> : view === 'checks' ? (
+        {view === 'capstone' ? <CapstoneView progress={progress} onToggle={toggleCapstone} onSaveLink={saveCapstoneLink} onOpenWeek={(number) => { setSelectedWeek(number); setView('schedule'); }} /> : view === 'weekly' ? <WeeklyReview week={weeks[selectedWeek - 1]} progress={progress} schedule={schedule} weeks={weeks} onToggleReview={toggleReview} onChangeWeek={setSelectedWeek} onOpenDay={(day) => { selectDay(day); setView('dashboard'); }} /> : view === 'checks' ? (
           <section className="checks-view">
             <div className="checks-intro"><span className="eyebrow">QUIZ LIBRARY</span><h2>Unlocked knowledge checks</h2><p>Finish a core task from your schedule to unlock its short quiz. Results are saved on this device.</p></div>
             <div className="check-list">
