@@ -23,6 +23,14 @@ const questionSets = {
     { q: 'What is a generic useful for?', options: ['Reusable code that preserves relationships between types', 'Styling a group of components', 'Replacing every interface with any'], answer: 0, why: 'Generics let reusable code work with types while keeping useful information.' },
     { q: 'Why enable strict compiler checks?', options: ['To catch more unsafe assumptions during development', 'To skip type checking', 'To automatically add tests'], answer: 0, why: 'Strict options surface potential mistakes before the code runs.' },
   ],
+  cybersecurity: [
+    { q: 'What does multifactor authentication add?', options: ['A second verification factor beyond a password', 'Automatic encryption for every file', 'A way to reuse one password safely'], answer: 0, why: 'MFA combines different kinds of evidence, making a stolen password less useful by itself.' },
+    { q: 'What is a safe response to an unexpected sign-in link?', options: ['Open the official site or app directly and check there', 'Click quickly before the request expires', 'Reply with your password to confirm identity'], answer: 0, why: 'Going directly to the known service avoids relying on a potentially deceptive link.' },
+    { q: 'What does HTTPS primarily protect?', options: ['Data in transit between the browser and site', 'A website from every kind of attack', 'The accuracy of every page on the site'], answer: 0, why: 'HTTPS encrypts and authenticates the connection, but does not guarantee the site itself is trustworthy.' },
+    { q: 'What is least privilege?', options: ['Give each account only the access it needs', 'Share one administrator account with everyone', 'Disable all access checks'], answer: 0, why: 'Limiting access reduces the harm that mistakes or compromised accounts can cause.' },
+    { q: 'Why should a backup restore be tested?', options: ['To confirm data can actually be recovered', 'To expose the backup publicly', 'To remove the need for updates'], answer: 0, why: 'A backup is useful only if it can be restored when needed.' },
+    { q: 'Where should security practice take place?', options: ['In an authorized, purpose-built lab within its stated scope', 'Against any public system found online', 'On a coworker’s account without asking'], answer: 0, why: 'Practice must be explicitly authorized and stay within a defined, safe scope.' },
+  ],
   data: [
     { q: 'What is a DataFrame?', options: ['A table-like data structure', 'A Python loop', 'A model accuracy score'], answer: 0, why: 'A pandas DataFrame stores data in labeled rows and columns.' },
     { q: 'Why inspect data types after loading a CSV?', options: ['To catch columns interpreted in an unsuitable format', 'To train a neural network automatically', 'To hide missing values'], answer: 0, why: 'Data may be read as the wrong type, which affects analysis and modelling.' },

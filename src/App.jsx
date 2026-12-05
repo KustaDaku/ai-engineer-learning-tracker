@@ -450,7 +450,7 @@ export default function App() {
     <div className={`app-shell course-theme-${activeCourseId}`}>
       <aside className="sidebar">
         <a className="brand" href="#dashboard" onClick={(event) => { event.preventDefault(); setView('dashboard'); }}>
-          <span className="brand-mark">{activeCourseId === 'python' ? 'Py' : activeCourseId === 'react' ? 'R' : activeCourseId === 'typescript' ? 'TS' : 'A'}</span>
+          <span className="brand-mark">{activeCourseId === 'python' ? 'Py' : activeCourseId === 'react' ? 'R' : activeCourseId === 'typescript' ? 'TS' : activeCourseId === 'cybersecurity' ? 'CS' : 'A'}</span>
           <span><strong>{course.name}</strong><small>{weeks.length}-week learning plan</small></span>
         </a>
         <label className="course-switch-label"><span>ACTIVE COURSE</span><select aria-label="Choose learning course" value={activeCourseId} onChange={(event) => {

@@ -435,6 +435,41 @@ const typescriptCourses = [
   ]},
 ];
 
+const cyberSecurityCourses = [
+  { name: 'Security foundations and personal safety', quiz: 'cybersecurity', days: [
+    ['Security mindset and risk', 'Learn common security goals: confidentiality, integrity, availability, and practical risk.', 'moderate', 'Describe a simple digital risk, its likelihood, impact, and one reasonable mitigation.'],
+    ['Passwords and password managers', 'Use unique passwords, a reputable password manager, and multifactor authentication.', 'critical', 'Create a personal account-security checklist without sharing any credentials.'],
+    ['Phishing and social engineering', 'Recognise suspicious links, urgency, impersonation, and unexpected requests.', 'critical', 'Review sample messages and explain the warning signs and safe response.'],
+    ['Software updates and device basics', 'Understand why supported software, updates, screen locks, and backups reduce risk.', 'moderate', 'Make an update and backup checklist for a personal device.'],
+    ['Privacy and safe browsing', 'Limit unnecessary data sharing and check site and download sources.', 'moderate', 'Audit browser permissions and list two privacy improvements.'],
+    ['Week 1 personal security plan', 'Combine account, device, phishing, and privacy practices.', 'critical', 'Write a practical personal security plan with prioritized actions.'],
+  ]},
+  { name: 'Networks and web security basics', quiz: 'cybersecurity', days: [
+    ['How networks communicate', 'Learn IP addresses, DNS, ports, routers, and what a firewall does.', 'moderate', 'Sketch a safe high-level diagram of a home network and label key parts.'],
+    ['HTTP, HTTPS, and TLS', 'Understand web requests and how TLS protects data in transit.', 'moderate', 'Explain what the browser lock indicator does and does not guarantee.'],
+    ['Web application security concepts', 'Explore authentication, authorization, input handling, and common web risks.', 'critical', 'Map a login flow and identify where authorization checks belong.'],
+    ['OWASP Top 10 overview', 'Study common web application risk categories using defensive examples.', 'critical', 'Select three risks and describe a basic mitigation for each.'],
+    ['Secure configuration and secrets', 'Avoid exposing credentials, use least privilege, and review default settings.', 'critical', 'Inspect a sample project for accidentally exposed secrets and risky defaults.'],
+    ['Week 2 defensive web review', 'Use a checklist to review a deliberately safe example application.', 'critical', 'Write a short findings report with impact and remediation for each issue.'],
+  ]},
+  { name: 'Threats, defenses, and incident response', quiz: 'cybersecurity', days: [
+    ['Malware and common attack paths', 'Understand malware delivery and prevention at a conceptual level.', 'moderate', 'Create a simple threat-and-defense diagram for a personal laptop.'],
+    ['Backups and recovery', 'Use the 3-2-1 backup idea and test restore steps.', 'critical', 'Document a backup plan and a safe restore test using sample files.'],
+    ['Logging and security monitoring', 'Learn what useful logs record and how alerts support investigation.', 'moderate', 'Identify useful events to log for a sample sign-in workflow.'],
+    ['Incident response basics', 'Prepare, identify, contain, recover, and learn from a security incident.', 'critical', 'Write a first-response checklist for a compromised personal account.'],
+    ['Security policies and least privilege', 'Reduce unnecessary access and establish safe working practices.', 'moderate', 'Create a role-and-access table for a fictional small team.'],
+    ['Week 3 incident tabletop', 'Walk through a fictional account compromise and recovery scenario.', 'critical', 'Complete a tabletop report with timeline, actions, and lessons learned.'],
+  ]},
+  { name: 'Safe labs and cybersecurity capstone', quiz: 'cybersecurity', days: [
+    ['Legal and ethical boundaries', 'Learn authorization, scope, responsible disclosure, and safe learning environments.', 'critical', 'Write rules that keep all practice authorized, isolated, and non-invasive.'],
+    ['Use a purpose-built learning lab', 'Explore beginner material from a legal, intentionally designed training platform.', 'moderate', 'Complete an introductory defensive lab and summarize the learning objective.'],
+    ['Build a security checklist', 'Apply foundational security controls to a fictional small web application.', 'critical', 'Create a prioritized checklist covering accounts, data, updates, and backups.'],
+    ['Review a safe sample scenario', 'Practice identifying risks and recommending defensive fixes from a prepared scenario.', 'critical', 'Write a concise risk register with owners and mitigations.'],
+    ['Document findings responsibly', 'Write clear, reproducible observations and practical remediation steps.', 'moderate', 'Prepare a non-sensitive security review with scope and limitations.'],
+    ['Present the security fundamentals capstone', 'Present the defensive checklist and an incident-response improvement plan.', 'critical', 'Publish a sanitized portfolio report using only fictional examples and authorized lab work.'],
+  ]},
+];
+
 const frontendResources = {
   react: [
     ['https://react.dev/learn', 'React: Quick Start and components'],
@@ -448,6 +483,12 @@ const frontendResources = {
     ['https://www.typescriptlang.org/docs/handbook/2/narrowing.html', 'TypeScript Handbook: narrowing and generics'],
     ['https://www.typescriptlang.org/docs/handbook/react.html', 'TypeScript: React and TypeScript guide'],
   ],
+  cybersecurity: [
+    ['https://www.cisa.gov/secure-our-world', 'CISA: Secure Our World'],
+    ['https://owasp.org/www-project-top-ten/', 'OWASP: Top 10 web application risks'],
+    ['https://www.nist.gov/cyberframework', 'NIST: Cybersecurity Framework'],
+    ['https://tryhackme.com/path/outline/presecurity', 'TryHackMe: Pre Security learning path'],
+  ],
 };
 
 const frontendResourceWeeks = (courseGroups, courseId) => courseGroups.map((course, weekIndex) => course.days.map((_, dayIndex) => {
@@ -457,12 +498,14 @@ const frontendResourceWeeks = (courseGroups, courseId) => courseGroups.map((cour
 
 const reactResourceWeeks = frontendResourceWeeks(reactCourses, 'react');
 const typescriptResourceWeeks = frontendResourceWeeks(typescriptCourses, 'typescript');
+const cybersecurityResourceWeeks = frontendResourceWeeks(cyberSecurityCourses, 'cybersecurity');
 
 export const COURSE_LIST = [
   { id: 'ai-engineer', name: 'AI Engineer', title: 'AI Engineer foundation', description: 'A practical path from Python basics to a finished AI project.' },
   { id: 'python', name: 'Python', title: 'Python programming', description: 'Build practical Python skills with exercises, projects, and a portfolio app.' },
   { id: 'react', name: 'React', title: 'React development', description: 'Learn components, state, data, accessibility, testing, and build a React portfolio app.' },
   { id: 'typescript', name: 'TypeScript', title: 'TypeScript programming', description: 'Learn safe types, data modeling, async code, and build a typed application.' },
+  { id: 'cybersecurity', name: 'Cybersecurity', title: 'Cybersecurity fundamentals', description: 'Build defensive security awareness, understand common risks, and practice safely in authorized learning environments.' },
 ];
 
 const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -488,6 +531,7 @@ export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') 
     python: { courses: pythonCourses, resources: pythonResourceWeeks },
     react: { courses: reactCourses, resources: reactResourceWeeks },
     typescript: { courses: typescriptCourses, resources: typescriptResourceWeeks },
+    cybersecurity: { courses: cyberSecurityCourses, resources: cybersecurityResourceWeeks },
   }[courseId] || { courses, resources: dailyResources };
   const selectedCourses = courseData.courses;
   const resources = courseData.resources;
