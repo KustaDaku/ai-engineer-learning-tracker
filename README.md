@@ -1,73 +1,90 @@
 # AI Engineer Learning Tracker
 
-A small React app for the 13-week AI Engineer learning plan. Each account has its own calendar start date and 91-day schedule with 78 study days, 13 Sunday rest days, and 195 planned study hours. New accounts default to 10 December 2026.
+A personal learning-planner web app for a 13-week path from Python foundations to a document-question-answering capstone. It pairs daily lessons and linked resources with quizzes, spaced recall, weekly reviews, and progress tracking.
 
-## What it does
+> **Project status:** Portfolio and local-learning project. The PHP/MySQL backend is designed for a local XAMPP setup. Do not expose this version to the public internet without a security review and production-ready hosting configuration.
 
-- Shows a daily plan, learning resource, and two checkable activities.
-- Tracks completed hours and weekly activity in a dashboard.
-- Uses green for easy, orange for moderate, and red for extremely important tasks. Every color also has a text label.
-- Unlocks a short knowledge check after the day's core task is checked off.
-- Provides account registration and sign-in, with passwords securely hashed by PHP and progress saved per account in MySQL.
-- Lets each learner choose a plan start date at registration and change it later from the dashboard's top bar.
-- Includes an administrator account area for creating and managing users and reviewing their weekly progress.
-- Exports and imports progress backups as JSON files.
-- Moves unfinished tasks to the next study day, with catch-up check-offs connected to their original tasks and quizzes.
-- Tracks the final document-assistant capstone through six milestones and 18 deliverables.
-- Provides a weekly review with completed tasks, study hours, quiz scores, and next actions.
-- Includes a 13-week schedule view and a list of unlocked knowledge checks.
+## What it demonstrates
 
-## Requirements
+- React UI built with Vite, with responsive dashboard and schedule views.
+- PHP API using PDO and MySQL for account authentication and per-user progress.
+- Password hashing, session cookies, first-login password changes, and role-based admin routes.
+- A generated 13-week plan with learner-selected start dates and task-matched learning resources.
+- Saved quiz attempts with answer explanations, retry flow, and review prompts at spaced intervals.
+- Weekly learning summaries and a six-milestone capstone tracker with per-deliverable links.
+- Progress import/export and catch-up scheduling for unfinished tasks.
+
+## Preview
+
+There is no hosted demo yet; the app currently runs locally with XAMPP. To see it, follow the setup steps below. Add screenshots or a short screen recording here when you have captured them from your own dashboard. Avoid including names, email addresses, or other personal account data in screenshots.
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Frontend | React, Vite, JavaScript, CSS |
+| Backend | PHP, PDO |
+| Database | MySQL |
+| Local environment | XAMPP |
+
+## Run locally
+
+### Requirements
 
 - Node.js and npm
-- XAMPP with Apache and MySQL enabled for the account system
-- VS Code (optional, for editing)
+- XAMPP with Apache and MySQL
+- PHP with PDO MySQL enabled
 
-## Open in VS Code
+### Setup
 
-1. Open the `ai-engineer-tracker` folder in VS Code.
-2. Open **Terminal → New Terminal**.
-3. Run `npm install` once to install React and Vite.
-4. Run `npm run dev` to preview the app while editing. Open the local address printed in the terminal.
-5. Run `npm run build` when you want a copy for XAMPP. Vite writes the static site to the `dist` folder.
+1. Clone this repository and open its folder in VS Code.
+2. Run `npm install` and then `npm run build`.
+3. Start Apache and MySQL from the XAMPP Control Panel.
+4. Copy the contents of `dist/`, plus `api.php` and `config.php`, into `C:\xampp\htdocs\ai-engineer-tracker\`.
+5. Create `C:\xampp\htdocs\ai-engineer-tracker\config.local.php` with local database settings and a unique first administrator password:
 
-## Put it on XAMPP localhost
+   ```php
+   <?php
+   define('DB_HOST', '127.0.0.1');
+   define('DB_NAME', 'ai_engineer_tracker');
+   define('DB_USER', 'root');
+   define('DB_PASS', ''); // Set this to your local MySQL password if needed.
+   define('ADMIN_INITIAL_PASSWORD', 'use-a-unique-password-at-least-12-chars');
+   ```
 
-1. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-2. In File Explorer, open `C:\xampp\htdocs`. Create a folder named `ai-engineer-tracker`.
-3. Copy the **contents** of this project's `dist` folder into `C:\xampp\htdocs\ai-engineer-tracker` (the `index.html` file should be directly inside that folder).
-4. Copy `api.php` and `config.php` from this project into that same XAMPP folder. The API creates its `ai_engineer_tracker` database and tables the first time it connects. If your MySQL root user has a password, create `config.local.php` beside `config.php` with `<?php define('DB_PASS', 'your-password');`.
-5. Open `http://localhost/ai-engineer-tracker/` in your browser. Register a learner account, or log in to the admin area with `Admin@gmail.com` and the temporary password `admin123`. The admin account must set a new password immediately at first login.
+   `config.local.php` is ignored by Git. Replace the example password locally; never commit it or reuse a personal password.
 
-The admin area lists learner accounts, activity completion, quiz and capstone progress, and week-by-week tracking. Admins can set a learner's start date when creating an account. Learners can adjust the date later; their check-offs, quizzes, and rescheduled tasks move with the corresponding plan days. Admins can also create accounts (the user changes the temporary password at first login), reset a user's password (the user must change it next login), or delete a user and their saved progress.
+6. Open `http://localhost/ai-engineer-tracker/` and register a learner account. The first administrator account uses `admin@gmail.com` and the password you set in `ADMIN_INITIAL_PASSWORD`; the app requires changing it after first login.
 
-Do not double-click `dist\index.html` to open it as a `file://` page. The built app and PHP account API must be served over HTTP. For a development preview, first build/copy the app and PHP API into XAMPP, keep Apache and MySQL running, then run `npm run dev` and open `http://localhost:5173/`; Vite forwards API requests to the XAMPP app folder.
+For frontend development, run `npm run dev` after the XAMPP app folder has been set up. Vite forwards `/api.php` requests to the local XAMPP installation.
 
-After changing source files, run `npm run build` again and replace the files in the XAMPP folder with the new `dist` contents. Copy `api.php` and `config.php` again if they changed; keep `config.local.php` in place because it contains your local database settings.
+After frontend changes, run `npm run build` and copy the new `dist/` contents into the XAMPP app folder. Copy updated PHP files there too when the backend changes. Keep `config.local.php` private and in place.
 
-### If the browser page is blank
+## Security notes
 
-- Check that you opened the `http://localhost/...` address, not a `file:///.../index.html` path.
-- Confirm that `C:\xampp\htdocs\ai-engineer-tracker\index.html` and its sibling `assets` folder both exist. Copy the contents of `dist`, not only the `index.html` file.
-- In VS Code, run `npm run dev` and open the local URL it prints. If this also shows a blank page, open the browser developer console (`F12` → **Console**) and look for the first red error.
+- Never commit `config.local.php`, real passwords, database exports, or private user data.
+- The first administrator password is configured locally; there is no shared default password in the repository.
+- The app has not been hardened or reviewed for public internet deployment. Hosting it publicly requires a security review, secure database and secret management, HTTPS, abuse protection, and production server configuration.
+- This project is a learning tracker, not a production identity or user-management system.
 
-## Saving progress
-
-Account progress is saved in the local XAMPP MySQL database and follows the account between browsers using that server. Keep **MySQL** running while using the app. Use **Export backup** in the top bar for a portable copy, and **Import backup** to replace the current account's progress. Existing browser-only progress can be copied into an account the first time you log in if the app finds it.
-
-## Project files
+## Project layout
 
 ```text
 ai-engineer-tracker/
+├── api.php
+├── config.php
 ├── index.html
 ├── package.json
 ├── vite.config.js
-├── README.md
 └── src/
     ├── App.jsx
     ├── main.jsx
     ├── styles.css
     └── data/
-        ├── schedule.js
-        └── quizzes.js
+        ├── quizzes.js
+        └── schedule.js
 ```
+
+## Learning notes
+
+This project is part of my journey learning to build practical software. The app itself is a study planner; it is not an AI model or an AI-powered assistant. The capstone tracked inside the app is a separate document assistant project.

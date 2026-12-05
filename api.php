@@ -72,11 +72,18 @@ function db(): PDO
     $admin = $pdo->prepare('SELECT id, role FROM users WHERE email = ?');
     $admin->execute(['admin@gmail.com']);
     $existingAdmin = $admin->fetch();
+    $initialAdminPassword = ADMIN_INITIAL_PASSWORD;
     if (!$existingAdmin) {
+        if (strlen($initialAdminPassword) < 12) {
+            respond(['error' => 'Set ADMIN_INITIAL_PASSWORD in config.local.php (at least 12 characters) before first setup.'], 500);
+        }
         $seed = $pdo->prepare('INSERT INTO users (name, email, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, 1)');
-        $seed->execute(['Administrator', 'admin@gmail.com', password_hash('admin123', PASSWORD_DEFAULT), 'admin']);
-    } else {
-        $pdo->prepare("UPDATE users SET name = 'Administrator', role = 'admin', password_hash = ?, must_change_password = 1 WHERE id = ? AND role <> 'admin'")->execute([password_hash('admin123', PASSWORD_DEFAULT), $existingAdmin['id']]);
+        $seed->execute(['Administrator', 'admin@gmail.com', password_hash($initialAdminPassword, PASSWORD_DEFAULT), 'admin']);
+    } elseif ($existingAdmin['role'] !== 'admin') {
+        if (strlen($initialAdminPassword) < 12) {
+            respond(['error' => 'Set ADMIN_INITIAL_PASSWORD in config.local.php (at least 12 characters) to finish administrator setup.'], 500);
+        }
+        $pdo->prepare("UPDATE users SET name = 'Administrator', role = 'admin', password_hash = ?, must_change_password = 1 WHERE id = ?")->execute([password_hash($initialAdminPassword, PASSWORD_DEFAULT), $existingAdmin['id']]);
     }
     return $pdo;
 }
