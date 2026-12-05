@@ -43,6 +43,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sidebar-plan-date { display: grid; gap: 5px; margin: 0 9px 11px; color: #748178; font-size: 8px; font-weight: 700; letter-spacing: .06em; }
 .sidebar-plan-date input { width: 100%; height: 34px; padding: 0 7px; border: 1px solid #dfe5df; border-radius: 8px; background: #f8faf8; color: #405448; font: 500 10px 'DM Sans', sans-serif; letter-spacing: 0; }
 .sidebar-plan-date input:focus { border-color: #7aab88; outline: 3px solid #e5f1e8; }
+.course-switch-label { display: grid; gap: 6px; margin: 0 9px 20px; color: #748178; font-size: 9px; font-weight: 700; letter-spacing: .08em; }
+.course-switch-label select { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid #dfe5df; border-radius: 9px; background: #f8faf8; color: #294535; font: 600 12px 'DM Sans', sans-serif; letter-spacing: 0; }
+.course-switch-label select:focus { border-color: #7aab88; outline: 3px solid #e5f1e8; }
 .plan-date-control { display: grid; gap: 3px; color: #748178; font-size: 8px; font-weight: 700; letter-spacing: .06em; }
 .plan-date-control input { height: 37px; padding: 0 8px; border: 1px solid #dfe5df; border-radius: 8px; background: #fff; color: #405448; font: 500 10px 'DM Sans', sans-serif; letter-spacing: 0; }
 .plan-date-control input:focus { border-color: #7aab88; outline: 3px solid #e5f1e8; }

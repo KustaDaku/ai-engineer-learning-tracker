@@ -294,6 +294,82 @@ const dailyResources = [
   ],
 ];
 
+const pythonCourses = [
+  {
+    name: 'Python foundations', quiz: 'python', days: [
+      ['Set up Python and a notebook', 'Install Python or open Google Colab and run your first cell.', 'easy', 'Write and save a short Python script.'],
+      ['Variables, values, and input', 'Work with strings, numbers, conversions, and user input.', 'moderate', 'Build a unit converter that validates user input.'],
+      ['Expressions and conditionals', 'Use operators and if/elif/else to make decisions.', 'moderate', 'Create a simple quiz that scores answers.'],
+      ['Loops and repetition', 'Use for and while loops to repeat work safely.', 'moderate', 'Print a multiplication table and handle a quit option.'],
+      ['Strings and text processing', 'Slice strings and use common string methods.', 'moderate', 'Count words and character frequencies in a paragraph.'],
+      ['Week 1 Python mini build', 'Combine input, conditions, loops, and strings.', 'critical', 'Finish and explain a command-line number guessing game.'],
+    ]},
+  {
+    name: 'Python collections', quiz: 'python', days: [
+      ['Lists and indexing', 'Create, access, update, and slice lists.', 'moderate', 'Build a small to-do list in memory.'],
+      ['Dictionaries and records', 'Store related values under descriptive keys.', 'moderate', 'Represent and update a set of learner records.'],
+      ['Tuples and sets', 'Choose immutable sequences and unique-value collections.', 'easy', 'Find shared and unique items between two lists.'],
+      ['Looping through collections', 'Use enumerate, zip, and dictionary iteration.', 'moderate', 'Summarise a small set of sales records.'],
+      ['Comprehensions and sorting', 'Create collections clearly and sort by useful keys.', 'moderate', 'Filter and rank a list of practice results.'],
+      ['Week 2 collection build', 'Combine lists and dictionaries for structured data.', 'critical', 'Create a command-line contact book with add, find, and list actions.'],
+    ]},
+  {
+    name: 'Functions, modules, and testing', quiz: 'python', days: [
+      ['Define and call functions', 'Use parameters, return values, and small focused functions.', 'moderate', 'Refactor a script into reusable functions.'],
+      ['Scope and default arguments', 'Understand local variables and safe function defaults.', 'moderate', 'Write reusable functions for validating form-like input.'],
+      ['Modules and imports', 'Split code into files and import standard-library tools.', 'easy', 'Organise a small program into modules.'],
+      ['Errors and exceptions', 'Read tracebacks and handle expected failures.', 'moderate', 'Make a file-reading script fail with helpful messages.'],
+      ['Debugging and tests', 'Use print/debugger techniques and write basic unit tests.', 'critical', 'Test normal, boundary, and invalid inputs for a function.'],
+      ['Week 3 tested package', 'Package related functions and document their behaviour.', 'critical', 'Build a tested calculator module with a clear README.'],
+    ]},
+  {
+    name: 'Files and useful Python libraries', quiz: 'python', days: [
+      ['Read and write text files', 'Use context managers to work safely with files.', 'moderate', 'Read a text file and report useful statistics.'],
+      ['CSV and JSON data', 'Load and save structured data in common formats.', 'moderate', 'Convert a small CSV into a clean JSON file.'],
+      ['Paths and the standard library', 'Use pathlib, datetime, and other common modules.', 'easy', 'Write a folder report with file names and sizes.'],
+      ['Virtual environments and pip', 'Create an isolated project environment and install packages.', 'critical', 'Set up a project with a requirements file.'],
+      ['NumPy and pandas introduction', 'Inspect arrays and tabular data with popular Python libraries.', 'moderate', 'Load a small dataset and answer three questions.'],
+      ['Week 4 data report', 'Clean and summarise a dataset with Python.', 'critical', 'Publish a notebook or script with findings and setup steps.'],
+    ]},
+  {
+    name: 'Object-oriented Python and clean code', quiz: 'python', days: [
+      ['Classes and objects', 'Model a simple concept with attributes and methods.', 'moderate', 'Create a Book or Task class and instantiate examples.'],
+      ['Initialisation and methods', 'Use __init__ and instance methods to manage state.', 'moderate', 'Build a small class that validates its data.'],
+      ['Composition and reuse', 'Combine small objects instead of building deep hierarchies.', 'moderate', 'Model a library containing books and borrowers.'],
+      ['Type hints and documentation', 'Add readable annotations and useful docstrings.', 'easy', 'Document and type a small module.'],
+      ['Code quality and review', 'Use formatting, linting, and clear naming.', 'moderate', 'Refactor one earlier exercise for readability.'],
+      ['Week 5 application build', 'Combine functions, classes, files, and tests.', 'critical', 'Build a tested command-line expense tracker.'],
+    ]},
+  {
+    name: 'Python portfolio project', quiz: 'python', days: [
+      ['Choose a project and plan the data', 'Define a small useful Python application and its inputs.', 'moderate', 'Write a brief project scope and example user stories.'],
+      ['Build the core workflow', 'Implement the main behaviour using small functions or classes.', 'critical', 'Complete the first usable end-to-end workflow.'],
+      ['Save and reload data', 'Persist project data as JSON or CSV.', 'moderate', 'Add save, load, and invalid-file handling.'],
+      ['Test and handle edge cases', 'Check the main behaviours and expected errors.', 'critical', 'Add automated tests for core and failure paths.'],
+      ['Document and polish', 'Write setup steps, examples, and known limitations.', 'moderate', 'Prepare a clear README with a sample run.'],
+      ['Present the finished project', 'Review code, run it from a clean environment, and share it.', 'critical', 'Publish the project and record a short walkthrough.'],
+    ]},
+];
+
+const pythonResources = [
+  ['https://www.py4e.com/lessons', 'Python for Everybody: setup and basics'],
+  ['https://docs.python.org/3/tutorial/introduction.html', 'Python tutorial: numbers, text, and lists'],
+  ['https://docs.python.org/3/tutorial/controlflow.html', 'Python tutorial: conditions and loops'],
+  ['https://www.py4e.com/lessons', 'Python for Everybody: practice exercises'],
+  ['https://docs.python.org/3/tutorial/datastructures.html', 'Python tutorial: data structures'],
+  ['https://www.py4e.com/lessons', 'PY4E: examples and practice'],
+];
+
+const pythonResourceWeeks = pythonCourses.map((course) => course.days.map((_, index) => {
+  const resource = pythonResources[index];
+  return [`${course.name}: ${course.days[index][0]}`, resource[0], resource[1]];
+}));
+
+export const COURSE_LIST = [
+  { id: 'ai-engineer', name: 'AI Engineer', title: 'AI Engineer foundation', description: 'A practical path from Python basics to a finished AI project.' },
+  { id: 'python', name: 'Python', title: 'Python programming', description: 'Build practical Python skills with exercises, projects, and a portfolio app.' },
+];
+
 const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const studyHours = [2, 2, 2, 2, 2, 5];
 const learnHours = [1, 1, 1, 1, 1, 2];
@@ -311,8 +387,10 @@ function formatDate(date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
-export function buildSchedule(startDate = START_DATE) {
-  const planWeeks = courses.map((course, weekIndex) => {
+export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') {
+  const selectedCourses = courseId === 'python' ? pythonCourses : courses;
+  const resources = courseId === 'python' ? pythonResourceWeeks : dailyResources;
+  const planWeeks = selectedCourses.map((course, weekIndex) => {
     const firstDay = addDays(startDate, weekIndex * 7);
     let courseDayIndex = 0;
     const days = weekdayNames.map((_, weekdayIndex) => {
@@ -329,9 +407,9 @@ export function buildSchedule(startDate = START_DATE) {
       }
       const lessonIndex = courseDayIndex++;
       const [title, description, importance, coreDescription] = course.days[lessonIndex];
-      const [resourceTitle, resourceUrl, resourceName] = dailyResources[weekIndex][lessonIndex];
+      const [resourceTitle, resourceUrl, resourceName] = resources[weekIndex][lessonIndex];
       return {
-        id: dateText, date: dateText, weekday, week: weekIndex + 1,
+        id: dateText, date: dateText, weekday, week: weekIndex + 1, courseId,
         hours: studyHours[lessonIndex], rest: false, title, description,
         resource: resourceName, resourceTitle, resourceUrl, quizTopic: course.quiz,
         importance,
@@ -353,7 +431,7 @@ export function buildSchedule(startDate = START_DATE) {
       .slice(-3)
       .map(({ interval, source }) => ({ interval, sourceDate: source.date, sourceTitle: source.title }));
   });
-  return { weeks: planWeeks, schedule };
+  return { courseId, courseName: COURSE_LIST.find((course) => course.id === courseId)?.name || 'AI Engineer', weeks: planWeeks, schedule };
 }
 
 const defaultPlan = buildSchedule();

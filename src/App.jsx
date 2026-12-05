@@ -1,9 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildSchedule, currentDayIndex, formatLongDate, formatShortDate, schedule as defaultSchedule, START_DATE } from './data/schedule.js';
+import { buildSchedule, COURSE_LIST, currentDayIndex, formatLongDate, formatShortDate, schedule as defaultSchedule, START_DATE } from './data/schedule.js';
 import { getQuiz } from './data/quizzes.js';
 
 const initialDay = defaultSchedule[currentDayIndex()];
 const EMPTY_PROGRESS = { tasks: {}, quizzes: {}, rescheduled: {}, reviews: {}, capstoneLinks: {} };
+const COURSE_IDS = COURSE_LIST.map(({ id }) => id);
+const EMPTY_COURSE_PROGRESS = Object.fromEntries(COURSE_IDS.map((id) => [id, EMPTY_PROGRESS]));
+
+function normalizeCourseProgress(value) {
+  if (value?.courses && typeof value.courses === 'object') {
+    return {
+      activeCourseId: COURSE_IDS.includes(value.activeCourseId) ? value.activeCourseId : 'ai-engineer',
+      courses: Object.fromEntries(COURSE_IDS.map((id) => [id, { ...EMPTY_PROGRESS, ...(value.courses[id] || {}) }])),
+    };
+  }
+  // Older accounts stored AI Engineer progress as a flat object. Keep it intact in that course.
+  return { activeCourseId: 'ai-engineer', courses: { ...EMPTY_COURSE_PROGRESS, 'ai-engineer': { ...EMPTY_PROGRESS, ...(value || {}) } } };
+}
 
 async function apiRequest(action, payload) {
   const response = await fetch(`./api.php?action=${action}`, {
@@ -122,7 +135,8 @@ function AdminView({ users, loading, error, onRefresh, onCreateUser, onResetPass
     {notice ? <div className="admin-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div> : null}{formError || error ? <div className="auth-error" role="alert">{formError || error}</div> : null}
     <div className="admin-grid"><form className="create-user-card" onSubmit={create}><span className="eyebrow">NEW ACCOUNT</span><h2>Create a user</h2><p>New users must change this temporary password after their first login.</p><label className="auth-field">Full name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80}/></label><label className="auth-field">Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={190}/></label><label className="auth-field">Plan start date<input type="date" value={planStartDate} onChange={(event) => setPlanStartDate(event.target.value)} required/></label><label className="auth-field">Temporary password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} maxLength={200}/></label><button className="auth-submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'} <span>→</span></button></form>
     <section className="admin-users-panel"><div className="admin-users-title"><div><span className="eyebrow">ACCOUNT DIRECTORY</span><h2>{users.length} {users.length === 1 ? 'user' : 'users'}</h2></div><span className="admin-db-status">● Progress stored in MySQL</span></div>{loading ? <p className="admin-empty">Loading accounts…</p> : users.length ? <div className="admin-user-list">{users.map((user) => {
-      const data = user.progress || {};
+      const saved = user.progress || {};
+      const data = saved.courses?.['ai-engineer'] || saved;
       const userPlan = buildSchedule(user.startDate || START_DATE);
       const completed = Object.values(data.tasks || {}).reduce((sum, dayTasks) => sum + Object.values(dayTasks || {}).filter(Boolean).length, 0);
       const total = userPlan.schedule.reduce((sum, day) => sum + day.tasks.length, 0);
@@ -237,7 +251,8 @@ function WeeklyReview({ week, progress, onChangeWeek, onOpenDay, onToggleReview,
 }
 
 export default function App() {
-  const [progress, setProgress] = useState(EMPTY_PROGRESS);
+  const [activeCourseId, setActiveCourseId] = useState('ai-engineer');
+  const [courseProgress, setCourseProgress] = useState(EMPTY_COURSE_PROGRESS);
   const [auth, setAuth] = useState({ loading: true, user: null, error: '' });
   const [adminUsers, setAdminUsers] = useState([]);
   const [adminLoading, setAdminLoading] = useState(false);
@@ -249,7 +264,9 @@ export default function App() {
   const [selectedWeek, setSelectedWeek] = useState(1);
   const importInput = useRef(null);
   const startDate = auth.user?.startDate || START_DATE;
-  const plan = useMemo(() => buildSchedule(startDate), [startDate]);
+  const progress = courseProgress[activeCourseId] || EMPTY_PROGRESS;
+  const course = COURSE_LIST.find((item) => item.id === activeCourseId) || COURSE_LIST[0];
+  const plan = useMemo(() => buildSchedule(startDate, activeCourseId), [startDate, activeCourseId]);
   const { schedule, weeks } = plan;
 
   useEffect(() => {
@@ -257,7 +274,11 @@ export default function App() {
     apiRequest('me').then((data) => {
       if (!active) return;
       setAuth({ loading: false, user: data.user, error: '' });
-      if (data.user) setProgress({ ...EMPTY_PROGRESS, ...(data.progress || {}) });
+      if (data.user) {
+        const saved = normalizeCourseProgress(data.progress);
+        setCourseProgress(saved.courses);
+        setActiveCourseId(saved.activeCourseId);
+      }
     }).catch((problem) => { if (active) setAuth({ loading: false, user: null, error: problem.message }); });
     return () => { active = false; };
   }, []);
@@ -271,9 +292,9 @@ export default function App() {
 
   useEffect(() => {
     if (!auth.user || auth.loading || auth.user.role === 'admin' || auth.user.mustChangePassword) return undefined;
-    const timer = window.setTimeout(() => apiRequest('save-progress', { progress }).catch((problem) => console.error('Progress could not be synced:', problem)), 300);
+    const timer = window.setTimeout(() => apiRequest('save-progress', { progress: { version: 2, activeCourseId, courses: courseProgress } }).catch((problem) => console.error('Progress could not be synced:', problem)), 300);
     return () => window.clearTimeout(timer);
-  }, [progress, auth.user, auth.loading]);
+  }, [courseProgress, activeCourseId, auth.user, auth.loading]);
 
   const loadAdminUsers = async () => {
     setAdminLoading(true); setAdminError('');
@@ -288,22 +309,26 @@ export default function App() {
 
   const authenticate = async (action, credentials) => {
     const result = await apiRequest(action, credentials);
-    let accountProgress = result.progress;
-    if (!accountProgress && result.user.role !== 'admin') {
+    let savedProgress = result.progress;
+    if (!savedProgress && result.user.role !== 'admin') {
       const localProgress = readProgress();
       const hasLocalProgress = Object.keys(localProgress.tasks || {}).length || Object.keys(localProgress.quizzes || {}).length || Object.keys(localProgress.capstone || {}).length;
       if (hasLocalProgress && window.confirm('Progress was found in this browser. Copy it into this account?')) {
-        accountProgress = rebaseProgress(localProgress, buildSchedule(START_DATE).schedule, buildSchedule(result.user.startDate || START_DATE).schedule);
-        await apiRequest('save-progress', { progress: accountProgress });
+        const aiProgress = rebaseProgress(localProgress, buildSchedule(START_DATE).schedule, buildSchedule(result.user.startDate || START_DATE).schedule);
+        savedProgress = { version: 2, activeCourseId: 'ai-engineer', courses: { ...EMPTY_COURSE_PROGRESS, 'ai-engineer': aiProgress } };
+        await apiRequest('save-progress', { progress: savedProgress });
       }
     }
-    setProgress({ ...EMPTY_PROGRESS, ...(accountProgress || {}) });
+    const normalized = normalizeCourseProgress(savedProgress);
+    setCourseProgress(normalized.courses);
+    setActiveCourseId(normalized.activeCourseId);
     setAuth({ loading: false, user: result.user, error: '' });
   };
 
   const logout = async () => {
     try { await apiRequest('logout', {}); } catch (problem) { console.error('Sign out failed:', problem); }
-    setProgress(EMPTY_PROGRESS);
+    setCourseProgress(EMPTY_COURSE_PROGRESS);
+    setActiveCourseId('ai-engineer');
     setAuth({ loading: false, user: null, error: '' });
   };
 
@@ -315,10 +340,12 @@ export default function App() {
   const changePlanStartDate = async (nextStartDate) => {
     if (!nextStartDate || nextStartDate === startDate) return;
     try {
-      const nextPlan = buildSchedule(nextStartDate);
-      const nextProgress = rebaseProgress(progress, schedule, nextPlan.schedule);
-      const result = await apiRequest('update-start-date', { start_date: nextStartDate, progress: nextProgress });
-      setProgress(nextProgress);
+      const nextCourseProgress = Object.fromEntries(COURSE_IDS.map((id) => [id,
+        rebaseProgress(courseProgress[id] || EMPTY_PROGRESS, buildSchedule(startDate, id).schedule, buildSchedule(nextStartDate, id).schedule),
+      ]));
+      const nextPlan = buildSchedule(nextStartDate, activeCourseId);
+      const result = await apiRequest('update-start-date', { start_date: nextStartDate, progress: { version: 2, activeCourseId, courses: nextCourseProgress } });
+      setCourseProgress(nextCourseProgress);
       setAuth((previous) => ({ ...previous, user: result.user }));
       const today = nextPlan.schedule[currentDayIndex(nextPlan.schedule, nextStartDate)];
       setSelectedId(today.id);
@@ -362,8 +389,13 @@ export default function App() {
     setQuizDayId(null);
   };
 
+  const updateProgress = (updater) => setCourseProgress((previous) => ({
+    ...previous,
+    [activeCourseId]: typeof updater === 'function' ? updater(previous[activeCourseId] || EMPTY_PROGRESS) : updater,
+  }));
+
   const toggleTask = (dayId, taskId) => {
-    setProgress((previous) => {
+    updateProgress((previous) => {
       const dayTasks = { ...(previous.tasks[dayId] || {}) };
       if (dayTasks[taskId]) delete dayTasks[taskId]; else dayTasks[taskId] = true;
       const next = { ...previous.tasks, [dayId]: dayTasks };
@@ -375,16 +407,16 @@ export default function App() {
   const rescheduleUnfinished = (day) => {
     const next = schedule.slice(schedule.findIndex((item) => item.id === day.id) + 1).find((item) => !item.rest);
     if (!next) return;
-    setProgress((previous) => ({ ...previous, rescheduled: { ...(previous.rescheduled || {}), [day.id]: next.id } }));
+    updateProgress((previous) => ({ ...previous, rescheduled: { ...(previous.rescheduled || {}), [day.id]: next.id } }));
     selectDay(next);
   };
 
   const exportProgress = () => {
-    const blob = new Blob([JSON.stringify({ app: 'ai-engineer-tracker', version: 1, startDate, exportedAt: new Date().toISOString(), progress }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'ai-engineer-tracker', version: 2, courseId: activeCourseId, startDate, exportedAt: new Date().toISOString(), progress }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `ai-engineer-progress-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `${activeCourseId}-progress-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -398,8 +430,9 @@ export default function App() {
       if (!data || typeof data !== 'object' || !data.tasks || typeof data.tasks !== 'object' || !data.quizzes || typeof data.quizzes !== 'object') throw new Error('This file is not a valid progress backup.');
       if (window.confirm('Import this backup and replace progress saved in this browser?')) {
         const backupStart = backup.startDate || START_DATE;
-        const imported = rebaseProgress({ ...EMPTY_PROGRESS, ...data }, buildSchedule(backupStart).schedule, schedule);
-        setProgress({ ...EMPTY_PROGRESS, ...imported, rescheduled: imported.rescheduled || {} });
+        const targetCourse = COURSE_IDS.includes(backup.courseId) ? backup.courseId : 'ai-engineer';
+        const imported = rebaseProgress({ ...EMPTY_PROGRESS, ...data }, buildSchedule(backupStart, targetCourse).schedule, buildSchedule(startDate, targetCourse).schedule);
+        setCourseProgress((previous) => ({ ...previous, [targetCourse]: { ...EMPTY_PROGRESS, ...imported, rescheduled: imported.rescheduled || {} } }));
       }
     } catch (error) {
       window.alert(error.message || 'Could not read this progress backup.');
@@ -407,31 +440,39 @@ export default function App() {
     event.target.value = '';
   };
 
-  const saveQuiz = (dayId, result) => setProgress((previous) => ({ ...previous, quizzes: { ...previous.quizzes, [dayId]: result } }));
-  const toggleCapstone = (key) => setProgress((previous) => ({ ...previous, capstone: { ...(previous.capstone || {}), [key]: !previous.capstone?.[key] } }));
-  const saveCapstoneLink = (key, url) => setProgress((previous) => ({ ...previous, capstoneLinks: { ...(previous.capstoneLinks || {}), [key]: url } }));
-  const toggleReview = (key) => setProgress((previous) => ({ ...previous, reviews: { ...(previous.reviews || {}), [key]: !previous.reviews?.[key] } }));
+  const saveQuiz = (dayId, result) => updateProgress((previous) => ({ ...previous, quizzes: { ...previous.quizzes, [dayId]: result } }));
+  const toggleCapstone = (key) => updateProgress((previous) => ({ ...previous, capstone: { ...(previous.capstone || {}), [key]: !previous.capstone?.[key] } }));
+  const saveCapstoneLink = (key, url) => updateProgress((previous) => ({ ...previous, capstoneLinks: { ...(previous.capstoneLinks || {}), [key]: url } }));
+  const toggleReview = (key) => updateProgress((previous) => ({ ...previous, reviews: { ...(previous.reviews || {}), [key]: !previous.reviews?.[key] } }));
   const currentWeek = weeks[selectedWeek - 1];
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
         <a className="brand" href="#dashboard" onClick={(event) => { event.preventDefault(); setView('dashboard'); }}>
-          <span className="brand-mark">A</span>
-          <span><strong>AI Engineer</strong><small>90-day learning plan</small></span>
+          <span className="brand-mark">{activeCourseId === 'python' ? 'Py' : 'A'}</span>
+          <span><strong>{course.name}</strong><small>{weeks.length}-week learning plan</small></span>
         </a>
+        <label className="course-switch-label"><span>ACTIVE COURSE</span><select aria-label="Choose learning course" value={activeCourseId} onChange={(event) => {
+          const nextId = event.target.value;
+          const nextPlan = buildSchedule(startDate, nextId);
+          setActiveCourseId(nextId);
+          if (view === 'capstone' && nextId !== 'ai-engineer') setView('dashboard');
+          const today = nextPlan.schedule[currentDayIndex(nextPlan.schedule, startDate)];
+          setSelectedId(today.id); setSelectedWeek(today.week); setQuizOpen(false); setQuizDayId(null);
+        }}>{COURSE_LIST.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         <div className="sidebar-label">WORKSPACE</div>
         <nav className="main-nav" aria-label="Main navigation">
           <button className={view === 'dashboard' ? 'nav-item active' : 'nav-item'} onClick={() => setView('dashboard')}><Icon>▦</Icon>Dashboard</button>
           <button className={view === 'schedule' ? 'nav-item active' : 'nav-item'} onClick={() => setView('schedule')}><Icon>▣</Icon>Study schedule</button>
           <button className={view === 'checks' ? 'nav-item active' : 'nav-item'} onClick={() => setView('checks')}><Icon>◉</Icon>Knowledge checks <span className="nav-count">{passedQuizCount}</span></button>
           <button className={view === 'weekly' ? 'nav-item active' : 'nav-item'} onClick={() => setView('weekly')}><Icon>▤</Icon>Weekly reviews</button>
-          <button className={view === 'capstone' ? 'nav-item active' : 'nav-item'} onClick={() => setView('capstone')}><Icon>◆</Icon>Capstone tracker</button>
+          {activeCourseId === 'ai-engineer' ? <button className={view === 'capstone' ? 'nav-item active' : 'nav-item'} onClick={() => setView('capstone')}><Icon>◆</Icon>Capstone tracker</button> : null}
         </nav>
         <div className="sidebar-divider" />
         <div className="sidebar-label">YOUR TARGET</div>
         <label className="sidebar-plan-date"><span>PLAN START</span><input type="date" value={startDate} onChange={(event) => changePlanStartDate(event.target.value)} aria-label="Choose your plan start date" /></label>
-        <strong className="target-name">AI Engineer foundation</strong>
+        <strong className="target-name">{course.title}</strong>
         <span className="target-dates">Ends {formatLongDate(schedule[schedule.length - 1].date)}</span>
         <ProgressBar value={completionPercent} label="Overall study-hour progress" />
         <span className="target-progress">{completedHours} of {totalHours} study hours</span>
@@ -444,7 +485,7 @@ export default function App() {
           <div className="top-actions"><button className="backup-button" onClick={exportProgress}>↓ Export backup</button><button className="backup-button" onClick={() => importInput.current?.click()}>↑ Import backup</button><input ref={importInput} type="file" accept="application/json,.json" onChange={importProgress} hidden /><button className="today-button" onClick={() => selectDay(schedule[currentDayIndex(schedule, startDate)])}><Icon>▣</Icon> Jump to today</button><button className="signout-button" onClick={logout}>Log out</button></div>
         </header>
 
-        <div className="page-title"><div><h1>{view === 'schedule' ? 'Study schedule' : view === 'checks' ? 'Knowledge checks' : view === 'weekly' ? 'Weekly reviews' : view === 'capstone' ? 'Capstone tracker' : 'Your learning dashboard'}</h1><p>A practical path from Python basics to a finished AI project.</p></div></div>
+        <div className="page-title"><div><h1>{view === 'schedule' ? `${course.name} study schedule` : view === 'checks' ? `${course.name} knowledge checks` : view === 'weekly' ? `${course.name} weekly reviews` : view === 'capstone' ? 'Capstone tracker' : `${course.name} dashboard`}</h1><p>{course.description}</p></div></div>
 
         {view === 'capstone' ? <CapstoneView progress={progress} onToggle={toggleCapstone} onSaveLink={saveCapstoneLink} onOpenWeek={(number) => { setSelectedWeek(number); setView('schedule'); }} /> : view === 'weekly' ? <WeeklyReview week={weeks[selectedWeek - 1]} progress={progress} schedule={schedule} weeks={weeks} onToggleReview={toggleReview} onChangeWeek={setSelectedWeek} onOpenDay={(day) => { selectDay(day); setView('dashboard'); }} /> : view === 'checks' ? (
           <section className="checks-view">
@@ -464,10 +505,10 @@ export default function App() {
         ) : view === 'schedule' ? (
           <div className="schedule-view">
             <section className="week-overview">
-              <div className="week-top"><div><span className="eyebrow">YOUR PLAN</span><h2>13 weeks · 195 hours</h2><p>Five 2-hour sessions, one 5-hour build day, and Sunday for rest.</p></div>
+              <div className="week-top"><div><span className="eyebrow">YOUR PLAN</span><h2>{weeks.length} weeks · {weeks.length * 15} hours</h2><p>Five 2-hour sessions, one 5-hour build day, and Sunday for rest.</p></div>
                 <label className="week-picker-label">Choose week<select className="week-select" value={selectedWeek} onChange={(event) => setSelectedWeek(Number(event.target.value))}>{weeks.map((item) => <option key={item.number} value={item.number}>Week {item.number}</option>)}</select></label>
               </div>
-              <div className="week-track" aria-label="All 13 weeks">{weeks.map((item) => <button key={item.number} className={`week-segment ${item.number === selectedWeek ? 'current' : item.days.every((day) => day.rest || day.tasks.every((task) => progress.tasks[day.id]?.[task.id])) ? 'complete' : ''}`} onClick={() => setSelectedWeek(item.number)} aria-label={`Week ${item.number}: ${item.title}`} />)}</div>
+              <div className="week-track" aria-label={`All ${weeks.length} weeks`}>{weeks.map((item) => <button key={item.number} className={`week-segment ${item.number === selectedWeek ? 'current' : item.days.every((day) => day.rest || day.tasks.every((task) => progress.tasks[day.id]?.[task.id])) ? 'complete' : ''}`} onClick={() => setSelectedWeek(item.number)} aria-label={`Week ${item.number}: ${item.title}`} />)}</div>
               <div className="week-meta"><span>Week {currentWeek.number} · {formatShortDate(currentWeek.dateStart)} – {formatShortDate(currentWeek.dateEnd)}</span><span>{currentWeek.title}</span></div>
             </section>
             <section className="schedule-list">
@@ -505,7 +546,7 @@ export default function App() {
                     </label>;
                   })}
                 </div>}
-                {!selectedDay.rest && movedOut[selectedDay.id] ? <div className="reschedule-note">Unfinished tasks moved to {formatLongDate(schedule.find((day) => day.id === movedOut[selectedDay.id])?.date || selectedDay.date)}. <button onClick={() => setProgress((previous) => { const rescheduled = { ...(previous.rescheduled || {}) }; delete rescheduled[selectedDay.id]; return { ...previous, rescheduled }; })}>Undo move</button></div> : null}
+                {!selectedDay.rest && movedOut[selectedDay.id] ? <div className="reschedule-note">Unfinished tasks moved to {formatLongDate(schedule.find((day) => day.id === movedOut[selectedDay.id])?.date || selectedDay.date)}. <button onClick={() => updateProgress((previous) => { const rescheduled = { ...(previous.rescheduled || {}) }; delete rescheduled[selectedDay.id]; return { ...previous, rescheduled }; })}>Undo move</button></div> : null}
                 {!selectedDay.rest && !movedOut[selectedDay.id] && !visibleTasks.every((task) => selectedTasks[task.id]) ? <button className="reschedule-button" onClick={() => rescheduleUnfinished(selectedDay)}>↪ Move unfinished tasks to the next study day</button> : null}
                 {movedTaskRows.length ? <div className="makeup-panel"><span className="eyebrow">CATCH-UP TASKS</span><p>Carried over from earlier study days. Check them off here when finished.</p><div className="task-list">{movedTaskRows.map(({ task, sourceDay }) => <label key={`${sourceDay.id}-${task.id}`} className="task-row makeup-task"><input type="checkbox" checked={Boolean(progress.tasks[sourceDay.id]?.[task.id])} onChange={() => toggleTask(sourceDay.id, task.id)} /><span className="task-text"><strong>{task.label}</strong><small>From {formatShortDate(sourceDay.date)} · {task.description}</small><span className="task-tags"><Importance level={task.importance || 'easy'} />{task.id === 'core' ? <span className="core-tag">Core task</span> : null}</span></span><span className="task-duration">{task.hours}h</span></label>)}</div></div> : null}
                 {movedSources.filter((sourceDay) => progress.tasks[sourceDay.id]?.core).map((sourceDay) => <div className="quiz-unlock" key={`makeup-quiz-${sourceDay.id}`}><div><span className="quiz-unlock-icon">✓</span><span><strong>Core task complete · {sourceDay.title}</strong><small>{progress.quizzes[sourceDay.id]?.passed ? `Knowledge check passed · ${progress.quizzes[sourceDay.id].score}/${progress.quizzes[sourceDay.id].total}` : 'Your knowledge check is ready.'}</small></span></div><button className="secondary-button" onClick={() => { setQuizDayId(sourceDay.id); setQuizOpen((open) => quizDayId === sourceDay.id ? !open : true); }}>{quizDayId === sourceDay.id && quizOpen ? 'Hide check' : 'Take knowledge check'} <span>→</span></button></div>)}
@@ -517,7 +558,7 @@ export default function App() {
 
               <aside className="right-column">
                 <section className="progress-panel">
-                  <div className="panel-title"><h2>Your progress</h2><span>Week {week.number} of 13</span></div>
+                  <div className="panel-title"><h2>Your progress</h2><span>Week {week.number} of {weeks.length}</span></div>
                   <div className="overall-stat"><strong>{Math.round(completionPercent)}<small>%</small></strong><span>overall completion<br /><small>{completedHours} of {totalHours} planned hours</small></span></div>
                   <ProgressBar value={completionPercent} label="Overall completion" />
                   <div className="panel-divider" />
@@ -539,7 +580,7 @@ export default function App() {
             <section className="legend"><span className="legend-label">IMPORTANCE</span><span><i className="legend-dot easy" />Easy</span><span><i className="legend-dot moderate" />Moderate</span><span><i className="legend-dot critical" />Extremely important</span><span className="legend-note">Colour is paired with a text label.</span></section>
           </>
         )}
-        <footer className="app-footer">Your check-offs and quiz results save in this browser. <button onClick={() => setView('schedule')}>Browse all 13 weeks</button></footer>
+        <footer className="app-footer">Your check-offs and quiz results save in this browser. <button onClick={() => setView('schedule')}>Browse all {weeks.length} weeks</button></footer>
       </main>
     </div>
   );
