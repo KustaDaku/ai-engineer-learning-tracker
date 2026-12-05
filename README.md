@@ -1,6 +1,6 @@
 # AI Engineer Learning Tracker
 
-A personal learning-planner web app with separate AI Engineer and Python course plans. Each course has its own daily lessons, linked resources, quizzes, spaced recall, weekly reviews, and progress tracking. The AI Engineer course includes a document-question-answering capstone.
+A personal learning-planner web app with separate AI Engineer, Python, React, and TypeScript course plans. Each course has its own daily lessons, linked resources, quizzes, spaced recall, weekly reviews, and progress tracking. The AI Engineer course includes a document-question-answering capstone.
 
 > **Project status:** Portfolio and local-learning project. The PHP/MySQL backend is designed for a local XAMPP setup. Do not expose this version to the public internet without a security review and production-ready hosting configuration.
 
@@ -9,7 +9,7 @@ A personal learning-planner web app with separate AI Engineer and Python course 
 - React UI built with Vite, with responsive dashboard and schedule views.
 - PHP API using PDO and MySQL for account authentication and per-user progress.
 - Password hashing, session cookies, first-login password changes, and role-based admin routes.
-- Separate generated AI Engineer (13-week) and Python (6-week) plans with learner-selected start dates and task-matched learning resources.
+- Separate generated AI Engineer (13-week), Python (6-week), React (4-week), and TypeScript (4-week) plans with learner-selected start dates and task-matched learning resources.
 - Per-course progress isolation for task check-offs, quiz attempts, reviews, and capstone deliverables, with legacy progress retained in AI Engineer.
 - Saved quiz attempts with answer explanations, retry flow, and review prompts at spaced intervals.
 - Weekly learning summaries and a six-milestone capstone tracker with per-deliverable links.

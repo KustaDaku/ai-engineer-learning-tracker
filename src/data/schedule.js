@@ -365,9 +365,104 @@ const pythonResourceWeeks = pythonCourses.map((course) => course.days.map((_, in
   return [`${course.name}: ${course.days[index][0]}`, resource[0], resource[1]];
 }));
 
+const reactCourses = [
+  { name: 'React foundations', quiz: 'react', days: [
+    ['Create a React project', 'Set up a project and identify its entry point and component tree.', 'moderate', 'Run a starter app and explain how the page is rendered.'],
+    ['JSX and components', 'Write JSX and split a page into small reusable function components.', 'moderate', 'Build a page from Header, Main, and Footer components.'],
+    ['Props and reusable UI', 'Pass data into components with props and render repeated content.', 'moderate', 'Create a reusable card that displays different data.'],
+    ['Events and interactive state', 'Handle user events and update a component with useState.', 'critical', 'Build a counter with increment, decrement, and reset actions.'],
+    ['Conditional and list rendering', 'Render lists with stable keys and show conditional UI.', 'moderate', 'Build a filterable list with an empty state.'],
+    ['Week 1 React mini build', 'Combine components, props, events, and state.', 'critical', 'Build a small interactive task list.'],
+  ]},
+  { name: 'React forms and effects', quiz: 'react', days: [
+    ['Controlled form inputs', 'Connect input values to React state and display validation.', 'moderate', 'Create a form with required fields and helpful error messages.'],
+    ['State updates and derived values', 'Update objects and arrays immutably and derive values from state.', 'critical', 'Add, edit, and count items without storing duplicate totals.'],
+    ['Effects and external data', 'Use useEffect for side effects and understand its dependencies.', 'critical', 'Load sample data and show loading, error, and success states.'],
+    ['Reusable hooks', 'Extract repeated stateful behavior into a custom hook.', 'moderate', 'Create and use a small local-storage hook.'],
+    ['Component composition', 'Share layout and behavior through composition and children.', 'moderate', 'Build a reusable modal or panel component.'],
+    ['Week 2 data-driven app', 'Combine a form, list, filters, and saved state.', 'critical', 'Build a personal reading list that survives a refresh.'],
+  ]},
+  { name: 'React routing and quality', quiz: 'react', days: [
+    ['Page structure and routing', 'Organise an app into pages and navigate between them.', 'moderate', 'Create Home, About, and Details screens.'],
+    ['Shared state and context', 'Share app-level state only when multiple areas need it.', 'moderate', 'Use context for a small theme or user preference.'],
+    ['Accessibility in React', 'Label controls, support keyboard use, and communicate status changes.', 'critical', 'Improve an existing form for keyboard and screen-reader use.'],
+    ['Testing components', 'Test visible behavior and user interactions with a component testing tool.', 'critical', 'Write tests for a form validation and submit flow.'],
+    ['Performance and debugging', 'Use React DevTools and avoid unnecessary state or premature optimisation.', 'easy', 'Find and fix one rendering or state bug.'],
+    ['Week 3 multi-page build', 'Connect pages, reusable UI, and tested interactions.', 'critical', 'Build a small searchable catalogue with detail pages.'],
+  ]},
+  { name: 'React portfolio project', quiz: 'react', days: [
+    ['Plan the project and components', 'Define a small useful application, page structure, and data model.', 'moderate', 'Write project scope and sketch the main components.'],
+    ['Build the primary workflow', 'Implement the core page and user interactions.', 'critical', 'Finish the main workflow from start to completion.'],
+    ['Add routing and persistence', 'Connect views and save suitable user data.', 'moderate', 'Add navigation and persistence with clear empty states.'],
+    ['Add responsive styling', 'Make layouts usable across narrow and wide screens.', 'moderate', 'Check and improve the app at mobile and desktop widths.'],
+    ['Test and document', 'Cover essential interactions and write setup instructions.', 'critical', 'Add key UI tests and a useful README.'],
+    ['Publish and present', 'Review the finished app, publish it, and describe tradeoffs.', 'critical', 'Share the project with a short walkthrough and known limitations.'],
+  ]},
+];
+
+const typescriptCourses = [
+  { name: 'TypeScript foundations', quiz: 'typescript', days: [
+    ['Set up TypeScript', 'Run TypeScript in a small project and understand the compile step.', 'moderate', 'Compile and run a typed program.'],
+    ['Primitive types and inference', 'Use string, number, boolean, and inferred types.', 'easy', 'Add types to a small set of variables and functions.'],
+    ['Arrays, tuples, and objects', 'Describe structured values with arrays, tuples, and object types.', 'moderate', 'Model a small collection of products.'],
+    ['Function parameters and returns', 'Type function inputs, outputs, and optional parameters.', 'moderate', 'Write typed helpers for formatting and validation.'],
+    ['Union and literal types', 'Represent values that can take a small set of valid forms.', 'moderate', 'Model loading, success, and error states as a union.'],
+    ['Week 1 typed mini build', 'Combine basic types and functions in one small program.', 'critical', 'Build a typed command-line score tracker.'],
+  ]},
+  { name: 'Type modeling', quiz: 'typescript', days: [
+    ['Type aliases and interfaces', 'Name object shapes and choose clear ways to model data.', 'moderate', 'Define types for a small task management domain.'],
+    ['Narrowing and type guards', 'Use checks and control flow to safely narrow union types.', 'critical', 'Handle several input shapes without unsafe casts.'],
+    ['Generics', 'Write reusable functions and types that preserve input relationships.', 'moderate', 'Create a typed identity helper and reusable result type.'],
+    ['Utility types', 'Transform existing types with Partial, Pick, and related utilities.', 'easy', 'Create a form-edit type from an existing model.'],
+    ['Enums and alternatives', 'Represent fixed choices with unions and understand enum tradeoffs.', 'moderate', 'Model a workflow status with a safe union type.'],
+    ['Week 2 data model build', 'Combine interfaces, unions, and generics.', 'critical', 'Build typed helpers for storing and searching records.'],
+  ]},
+  { name: 'TypeScript in applications', quiz: 'typescript', days: [
+    ['Modules and project configuration', 'Organise files and understand useful compiler options.', 'moderate', 'Split a small project into typed modules.'],
+    ['Typing asynchronous code', 'Type promises and handle errors from asynchronous work.', 'critical', 'Write a typed function that loads and validates JSON.'],
+    ['DOM and event types', 'Use TypeScript to type browser elements and event handlers.', 'moderate', 'Build a small browser interaction without broad any types.'],
+    ['Typing API data', 'Treat external data as unknown and validate it before use.', 'critical', 'Validate an API response before using its fields.'],
+    ['TypeScript and React basics', 'Type component props, state, and event handlers.', 'moderate', 'Build a typed reusable React form control.'],
+    ['Week 3 typed UI build', 'Connect typed data, form state, and asynchronous loading.', 'critical', 'Build a typed search interface with loading and error states.'],
+  ]},
+  { name: 'TypeScript portfolio project', quiz: 'typescript', days: [
+    ['Plan a typed application', 'Choose a small project and describe its core data types.', 'moderate', 'Write project scope and sketch the main types.'],
+    ['Implement core domain logic', 'Build the main workflow with explicit types and safe narrowing.', 'critical', 'Finish the key workflow with no avoidable any types.'],
+    ['Connect UI and external data', 'Add a typed UI and validate data at its boundaries.', 'critical', 'Connect the app to saved or fetched data safely.'],
+    ['Test behavior and type boundaries', 'Test important outcomes and malformed external values.', 'critical', 'Add tests for key workflows and invalid data.'],
+    ['Review compiler settings and docs', 'Review strict settings and document setup and design choices.', 'moderate', 'Run a production build and prepare a useful README.'],
+    ['Publish and present', 'Share the project and explain where static types help.', 'critical', 'Publish the project with a short walkthrough and limitations.'],
+  ]},
+];
+
+const frontendResources = {
+  react: [
+    ['https://react.dev/learn', 'React: Quick Start and components'],
+    ['https://react.dev/learn/responding-to-events', 'React: responding to events'],
+    ['https://react.dev/learn/you-might-not-need-an-effect', 'React: effects and state'],
+    ['https://react.dev/learn', 'React: build and share an application'],
+  ],
+  typescript: [
+    ['https://www.typescriptlang.org/docs/handbook/intro.html', 'TypeScript Handbook: basics'],
+    ['https://www.typescriptlang.org/docs/handbook/2/everyday-types.html', 'TypeScript Handbook: everyday types'],
+    ['https://www.typescriptlang.org/docs/handbook/2/narrowing.html', 'TypeScript Handbook: narrowing and generics'],
+    ['https://www.typescriptlang.org/docs/handbook/react.html', 'TypeScript: React and TypeScript guide'],
+  ],
+};
+
+const frontendResourceWeeks = (courseGroups, courseId) => courseGroups.map((course, weekIndex) => course.days.map((_, dayIndex) => {
+  const resource = frontendResources[courseId][Math.min(weekIndex, frontendResources[courseId].length - 1)];
+  return [`${course.name}: ${course.days[dayIndex][0]}`, resource[0], resource[1]];
+}));
+
+const reactResourceWeeks = frontendResourceWeeks(reactCourses, 'react');
+const typescriptResourceWeeks = frontendResourceWeeks(typescriptCourses, 'typescript');
+
 export const COURSE_LIST = [
   { id: 'ai-engineer', name: 'AI Engineer', title: 'AI Engineer foundation', description: 'A practical path from Python basics to a finished AI project.' },
   { id: 'python', name: 'Python', title: 'Python programming', description: 'Build practical Python skills with exercises, projects, and a portfolio app.' },
+  { id: 'react', name: 'React', title: 'React development', description: 'Learn components, state, data, accessibility, testing, and build a React portfolio app.' },
+  { id: 'typescript', name: 'TypeScript', title: 'TypeScript programming', description: 'Learn safe types, data modeling, async code, and build a typed application.' },
 ];
 
 const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -388,8 +483,14 @@ function formatDate(date) {
 }
 
 export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') {
-  const selectedCourses = courseId === 'python' ? pythonCourses : courses;
-  const resources = courseId === 'python' ? pythonResourceWeeks : dailyResources;
+  const courseData = {
+    'ai-engineer': { courses, resources: dailyResources },
+    python: { courses: pythonCourses, resources: pythonResourceWeeks },
+    react: { courses: reactCourses, resources: reactResourceWeeks },
+    typescript: { courses: typescriptCourses, resources: typescriptResourceWeeks },
+  }[courseId] || { courses, resources: dailyResources };
+  const selectedCourses = courseData.courses;
+  const resources = courseData.resources;
   const planWeeks = selectedCourses.map((course, weekIndex) => {
     const firstDay = addDays(startDate, weekIndex * 7);
     let courseDayIndex = 0;

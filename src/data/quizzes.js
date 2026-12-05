@@ -7,6 +7,22 @@ const questionSets = {
     { q: 'What does a Git commit represent?', options: ['A saved change in project history', 'A Python data type', 'A running server'], answer: 0, why: 'Commits record changes to a repository over time.' },
     { q: 'What does importing a module let you do?', options: ['Use code defined elsewhere', 'Skip all syntax rules', 'Turn a list into a file'], answer: 0, why: 'Imports make code and tools from modules available.' },
   ],
+  react: [
+    { q: 'What is a React component?', options: ['A reusable piece of UI', 'A database table', 'A browser extension'], answer: 0, why: 'Components let you split an interface into reusable pieces.' },
+    { q: 'What are props for?', options: ['Passing data to a component', 'Saving data to a server automatically', 'Styling every page globally'], answer: 0, why: 'Props are inputs supplied by a parent component.' },
+    { q: 'What does useState provide?', options: ['State that can update a component', 'A URL router', 'A CSS stylesheet'], answer: 0, why: 'useState stores local component state and provides a setter.' },
+    { q: 'Why do rendered list items need stable keys?', options: ['So React can track items between renders', 'To make them clickable automatically', 'To convert them into components'], answer: 0, why: 'Keys help React match list items when the list changes.' },
+    { q: 'When is useEffect useful?', options: ['Synchronising with an external system', 'Replacing all component state', 'Declaring JSX tags'], answer: 0, why: 'Effects connect a component to systems such as subscriptions or network requests.' },
+    { q: 'What should a loading UI do?', options: ['Communicate that data is still being retrieved', 'Pretend the request has finished', 'Delete the previous page'], answer: 0, why: 'A clear loading state tells people the app is working while waiting.' },
+  ],
+  typescript: [
+    { q: 'What does a TypeScript type describe?', options: ['The kinds of values code expects', 'The browser window size', 'A database connection'], answer: 0, why: 'Types describe expected values and help catch mismatches during development.' },
+    { q: 'What is type inference?', options: ['TypeScript deriving a type from an expression', 'A function running twice', 'A browser compiling CSS'], answer: 0, why: 'TypeScript often infers a useful type from the initial value or context.' },
+    { q: 'What does narrowing do?', options: ['Reduces a broad type to a more specific type after checks', 'Compresses JavaScript files', 'Removes optional fields from an API'], answer: 0, why: 'Control-flow checks can establish which member of a union is present.' },
+    { q: 'When should external JSON be validated?', options: ['At the boundary before trusting its shape', 'Only after it causes a rendering error', 'Never if the project uses TypeScript'], answer: 0, why: 'Types do not validate runtime data, so unknown inputs need checks.' },
+    { q: 'What is a generic useful for?', options: ['Reusable code that preserves relationships between types', 'Styling a group of components', 'Replacing every interface with any'], answer: 0, why: 'Generics let reusable code work with types while keeping useful information.' },
+    { q: 'Why enable strict compiler checks?', options: ['To catch more unsafe assumptions during development', 'To skip type checking', 'To automatically add tests'], answer: 0, why: 'Strict options surface potential mistakes before the code runs.' },
+  ],
   data: [
     { q: 'What is a DataFrame?', options: ['A table-like data structure', 'A Python loop', 'A model accuracy score'], answer: 0, why: 'A pandas DataFrame stores data in labeled rows and columns.' },
     { q: 'Why inspect data types after loading a CSV?', options: ['To catch columns interpreted in an unsuitable format', 'To train a neural network automatically', 'To hide missing values'], answer: 0, why: 'Data may be read as the wrong type, which affects analysis and modelling.' },
