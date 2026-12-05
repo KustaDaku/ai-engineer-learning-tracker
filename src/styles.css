@@ -38,6 +38,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sidebar-divider { height: 1px; background: var(--line); margin: 22px 2px 24px; }
 .target-name { font-size: 13px; margin: 0 9px 7px; }
 .target-dates { margin: 0 9px 18px; color: var(--muted); font-size: 11px; }
+.plan-date-control { display: grid; gap: 3px; color: #748178; font-size: 8px; font-weight: 700; letter-spacing: .06em; }
+.plan-date-control input { height: 37px; padding: 0 8px; border: 1px solid #dfe5df; border-radius: 8px; background: #fff; color: #405448; font: 500 10px 'DM Sans', sans-serif; letter-spacing: 0; }
+.plan-date-control input:focus { border-color: #7aab88; outline: 3px solid #e5f1e8; }
+.auth-field > small { color: #8a948c; font-size: 9px; font-weight: 400; }
 .progress-track { height: 7px; border-radius: 10px; background: #edf0ed; overflow: hidden; }
 .progress-track span { height: 100%; display: block; border-radius: inherit; background: #4b986c; transition: width .2s ease; }
 .sidebar .progress-track { margin: 0 9px; }
@@ -418,12 +422,12 @@ h1, h2, h3 { font-family: Manrope, 'DM Sans', sans-serif; color: var(--ink); }
   .review-metrics { grid-template-columns: 1fr; }
   .review-selector { align-items: flex-start; flex-direction: column; }
   .capstone-summary { grid-template-columns: 1fr; }
-  .topbar { align-items: flex-start; }
+  .topbar { align-items: flex-start; flex-wrap: wrap; }
   .topbar > div { display: grid; gap: 5px; }
   .top-date { font-size: 8px; max-width: 190px; line-height: 1.45; }
   .saved-label { font-size: 9px; }
   .today-button { height: 33px; padding: 0 8px; font-size: 9px; white-space: nowrap; }
-  .top-actions { flex-wrap: wrap; justify-content: flex-end; max-width: 58%; }
+  .top-actions { flex-wrap: wrap; justify-content: flex-start; max-width: 100%; }
   .backup-button { height: 31px; padding: 0 7px; font-size: 8px; }
   .page-title { margin: 17px 0 17px; }
   .page-title h1 { font-size: 23px; }

@@ -53,12 +53,14 @@ function db(): PDO
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         name VARCHAR(80) NOT NULL,
         email VARCHAR(190) NOT NULL UNIQUE,
+        start_date DATE NOT NULL DEFAULT '2026-12-10',
         password_hash VARCHAR(255) NOT NULL,
         role VARCHAR(20) NOT NULL DEFAULT 'user',
         must_change_password TINYINT(1) NOT NULL DEFAULT 0,
         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $columns = $pdo->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+    if (!in_array('start_date', $columns, true)) $pdo->exec("ALTER TABLE users ADD COLUMN start_date DATE NOT NULL DEFAULT '2026-12-10'");
     if (!in_array('role', $columns, true)) $pdo->exec("ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'user'");
     if (!in_array('must_change_password', $columns, true)) $pdo->exec('ALTER TABLE users ADD COLUMN must_change_password TINYINT(1) NOT NULL DEFAULT 0');
     $pdo->exec("CREATE TABLE IF NOT EXISTS user_progress (
@@ -82,10 +84,17 @@ function db(): PDO
 function current_user(): ?array
 {
     if (empty($_SESSION['user_id'])) return null;
-    $query = db()->prepare('SELECT id, name, email, role, must_change_password FROM users WHERE id = ?');
+    $query = db()->prepare('SELECT id, name, email, start_date, role, must_change_password FROM users WHERE id = ?');
     $query->execute([$_SESSION['user_id']]);
     $user = $query->fetch();
-    return $user ? ['id' => (int)$user['id'], 'name' => $user['name'], 'email' => $user['email'], 'role' => $user['role'], 'mustChangePassword' => (bool)$user['must_change_password']] : null;
+    return $user ? ['id' => (int)$user['id'], 'name' => $user['name'], 'email' => $user['email'], 'startDate' => $user['start_date'], 'role' => $user['role'], 'mustChangePassword' => (bool)$user['must_change_password']] : null;
+}
+
+function valid_start_date(string $date): bool
+{
+    if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $parts)) return false;
+    $year = (int)$parts[1];
+    return $year >= 1900 && $year <= 9999 && checkdate((int)$parts[2], (int)$parts[3], $year);
 }
 
 function require_admin(): array
@@ -123,12 +132,14 @@ try {
         $name = trim((string)($data['name'] ?? ''));
         $email = strtolower(trim((string)($data['email'] ?? '')));
         $password = (string)($data['password'] ?? '');
+        $startDate = (string)($data['start_date'] ?? '2026-12-10');
         if ($name === '' || mb_strlen($name) > 80) respond(['error' => 'Enter a name up to 80 characters.'], 422);
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) respond(['error' => 'Enter a valid email address.'], 422);
         if ($email === 'admin@gmail.com') respond(['error' => 'That email address is reserved for the administrator.'], 409);
+        if (!valid_start_date($startDate)) respond(['error' => 'Choose a valid plan start date.'], 422);
         if (strlen($password) < 8 || strlen($password) > 200) respond(['error' => 'Use a password between 8 and 200 characters.'], 422);
-        $insert = db()->prepare('INSERT INTO users (name, email, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, 0)');
-        try { $insert->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), 'user']); }
+        $insert = db()->prepare('INSERT INTO users (name, email, start_date, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, ?, 0)');
+        try { $insert->execute([$name, $email, $startDate, password_hash($password, PASSWORD_DEFAULT), 'user']); }
         catch (PDOException $problem) {
             if ($problem->getCode() === '23000') respond(['error' => 'An account already uses that email address. Try logging in instead.'], 409);
             throw $problem;
@@ -177,12 +188,36 @@ try {
         respond(['user' => current_user()]);
     }
 
+    if ($action === 'update-start-date' && $method === 'POST') {
+        $user = current_user();
+        if (!$user) respond(['error' => 'Please log in to update your plan.'], 401);
+        if ($user['mustChangePassword']) respond(['error' => 'Change your password before updating your plan.'], 403);
+        $data = request_data();
+        $startDate = (string)($data['start_date'] ?? '');
+        if (!valid_start_date($startDate)) respond(['error' => 'Choose a valid plan start date.'], 422);
+        if (isset($data['progress']) && !is_array($data['progress'])) respond(['error' => 'Progress data is invalid.'], 422);
+        $pdo = db();
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('UPDATE users SET start_date = ? WHERE id = ?')->execute([$startDate, $user['id']]);
+            if (isset($data['progress'])) {
+                $save = $pdo->prepare('INSERT INTO user_progress (user_id, progress_json) VALUES (?, ?) ON DUPLICATE KEY UPDATE progress_json = VALUES(progress_json)');
+                $save->execute([$user['id'], json_encode($data['progress'], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)]);
+            }
+            $pdo->commit();
+        } catch (Throwable $problem) {
+            $pdo->rollBack();
+            throw $problem;
+        }
+        respond(['user' => current_user()]);
+    }
+
     if ($action === 'admin-users' && $method === 'GET') {
         require_admin();
-        $rows = db()->query("SELECT u.id, u.name, u.email, u.role, u.created_at, p.progress_json, p.updated_at FROM users u LEFT JOIN user_progress p ON p.user_id = u.id WHERE u.role = 'user' ORDER BY u.created_at DESC")->fetchAll();
+        $rows = db()->query("SELECT u.id, u.name, u.email, u.start_date, u.role, u.created_at, p.progress_json, p.updated_at FROM users u LEFT JOIN user_progress p ON p.user_id = u.id WHERE u.role = 'user' ORDER BY u.created_at DESC")->fetchAll();
         $users = array_map(static function (array $row): array {
             $progress = json_decode($row['progress_json'] ?? '', true);
-            return ['id' => (int)$row['id'], 'name' => $row['name'], 'email' => $row['email'], 'createdAt' => $row['created_at'], 'updatedAt' => $row['updated_at'], 'progress' => is_array($progress) ? $progress : null];
+            return ['id' => (int)$row['id'], 'name' => $row['name'], 'email' => $row['email'], 'startDate' => $row['start_date'], 'createdAt' => $row['created_at'], 'updatedAt' => $row['updated_at'], 'progress' => is_array($progress) ? $progress : null];
         }, $rows);
         respond(['users' => $users]);
     }
@@ -193,12 +228,14 @@ try {
         $name = trim((string)($data['name'] ?? ''));
         $email = strtolower(trim((string)($data['email'] ?? '')));
         $password = (string)($data['password'] ?? '');
+        $startDate = (string)($data['start_date'] ?? '2026-12-10');
         if ($name === '' || mb_strlen($name) > 80) respond(['error' => 'Enter a name up to 80 characters.'], 422);
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) respond(['error' => 'Enter a valid email address.'], 422);
         if ($email === 'admin@gmail.com') respond(['error' => 'That email address is reserved for the administrator.'], 409);
+        if (!valid_start_date($startDate)) respond(['error' => 'Choose a valid plan start date.'], 422);
         if (strlen($password) < 8 || strlen($password) > 200) respond(['error' => 'Use an initial password between 8 and 200 characters.'], 422);
-        $create = db()->prepare("INSERT INTO users (name, email, password_hash, role, must_change_password) VALUES (?, ?, ?, 'user', 1)");
-        try { $create->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]); }
+        $create = db()->prepare("INSERT INTO users (name, email, start_date, password_hash, role, must_change_password) VALUES (?, ?, ?, ?, 'user', 1)");
+        try { $create->execute([$name, $email, $startDate, password_hash($password, PASSWORD_DEFAULT)]); }
         catch (PDOException $problem) {
             if ($problem->getCode() === '23000') respond(['error' => 'An account already uses that email address.'], 409);
             throw $problem;

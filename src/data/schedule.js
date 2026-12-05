@@ -1,5 +1,4 @@
 export const START_DATE = '2026-12-10';
-export const END_DATE = '2027-03-10';
 export const STORAGE_KEY = 'ai-engineer-tracker-v1';
 
 const courses = [
@@ -295,10 +294,10 @@ const dailyResources = [
   ],
 ];
 
-const weekdayNames = ['Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday'];
-const studyHours = [2, 2, 2, 0, 2, 2, 5];
-const learnHours = [1, 1, 1, 0, 1, 1, 2];
-const coreHours = [1, 1, 1, 0, 1, 1, 3];
+const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const studyHours = [2, 2, 2, 2, 2, 5];
+const learnHours = [1, 1, 1, 1, 1, 2];
+const coreHours = [1, 1, 1, 1, 1, 3];
 
 function addDays(dateString, days) {
   const date = dateString instanceof Date
@@ -312,43 +311,44 @@ function formatDate(date) {
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
-export const weeks = courses.map((course, weekIndex) => {
-  const firstDay = addDays(START_DATE, weekIndex * 7);
-  const days = weekdayNames.map((weekday, weekdayIndex) => {
-    const date = addDays(firstDay, weekdayIndex);
-    if (weekdayIndex === 3) {
+export function buildSchedule(startDate = START_DATE) {
+  const planWeeks = courses.map((course, weekIndex) => {
+    const firstDay = addDays(startDate, weekIndex * 7);
+    let courseDayIndex = 0;
+    const days = weekdayNames.map((_, weekdayIndex) => {
+      const date = addDays(firstDay, weekdayIndex);
+      const dateText = formatDate(date);
+      const weekday = weekdayNames[date.getDay()];
+      if (weekday === 'Sunday') {
+        return {
+          id: dateText, date: dateText, weekday, week: weekIndex + 1,
+          hours: 0, rest: true, title: 'Rest and reset',
+          description: 'Take the day off. Your weekly learning target is 15 hours across six study sessions.',
+          tasks: [],
+        };
+      }
+      const lessonIndex = courseDayIndex++;
+      const [title, description, importance, coreDescription] = course.days[lessonIndex];
+      const [resourceTitle, resourceUrl, resourceName] = dailyResources[weekIndex][lessonIndex];
       return {
-        id: formatDate(date), date: formatDate(date), weekday, week: weekIndex + 1,
-        hours: 0, rest: true, title: 'Rest and reset',
-        description: 'Take the day off. Your weekly learning target is 15 hours across six study days.',
-        tasks: [],
+        id: dateText, date: dateText, weekday, week: weekIndex + 1,
+        hours: studyHours[lessonIndex], rest: false, title, description,
+        resource: resourceName, resourceTitle, resourceUrl, quizTopic: course.quiz,
+        importance,
+        tasks: [
+          { id: 'learn', label: `Learn · ${title}`, description, hours: learnHours[lessonIndex] },
+          { id: 'core', label: 'Core task', description: coreDescription, hours: coreHours[lessonIndex], importance },
+        ],
       };
-    }
-    const courseDayIndex = weekdayIndex < 3 ? weekdayIndex : weekdayIndex - 1;
-    const courseDay = course.days[courseDayIndex];
-    const [title, description, importance, coreDescription] = courseDay;
-    const [resourceTitle, resourceUrl, resourceName] = dailyResources[weekIndex][courseDayIndex];
-    return {
-      id: formatDate(date), date: formatDate(date), weekday, week: weekIndex + 1,
-      hours: studyHours[weekdayIndex], rest: false, title, description,
-      resource: resourceName, resourceTitle, resourceUrl, quizTopic: course.quiz,
-      importance,
-      tasks: [
-        { id: 'learn', label: `Learn · ${title}`, description, hours: learnHours[weekdayIndex] },
-        { id: 'core', label: 'Core task', description: coreDescription, hours: coreHours[weekdayIndex], importance },
-      ],
-    };
+    });
+    return { number: weekIndex + 1, title: course.name, dateStart: formatDate(firstDay), dateEnd: formatDate(addDays(firstDay, 6)), days };
   });
-  return {
-    number: weekIndex + 1,
-    title: course.name,
-    dateStart: formatDate(firstDay),
-    dateEnd: formatDate(addDays(firstDay, 6)),
-    days,
-  };
-});
+  return { weeks: planWeeks, schedule: planWeeks.flatMap((week) => week.days) };
+}
 
-export const schedule = weeks.flatMap((week) => week.days);
+const defaultPlan = buildSchedule();
+export const weeks = defaultPlan.weeks;
+export const schedule = defaultPlan.schedule;
 
 export function formatLongDate(dateString) {
   return new Intl.DateTimeFormat('en', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -360,8 +360,8 @@ export function formatShortDate(dateString) {
     .format(new Date(`${dateString}T12:00:00Z`));
 }
 
-export function currentDayIndex() {
+export function currentDayIndex(days = schedule, startDate = START_DATE) {
   const today = formatDate(new Date());
-  const index = schedule.findIndex((day) => day.date === today);
-  return index >= 0 ? index : (today < START_DATE ? 0 : schedule.length - 1);
+  const index = days.findIndex((day) => day.date === today);
+  return index >= 0 ? index : (today < startDate ? 0 : days.length - 1);
 }

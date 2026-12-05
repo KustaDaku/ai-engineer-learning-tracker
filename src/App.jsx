@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { currentDayIndex, formatLongDate, formatShortDate, schedule, weeks } from './data/schedule.js';
+import { buildSchedule, currentDayIndex, formatLongDate, formatShortDate, schedule as defaultSchedule, START_DATE } from './data/schedule.js';
 import { getQuiz } from './data/quizzes.js';
 
-const initialDay = schedule[currentDayIndex()];
+const initialDay = defaultSchedule[currentDayIndex()];
 const EMPTY_PROGRESS = { tasks: {}, quizzes: {}, rescheduled: {} };
 
 async function apiRequest(action, payload) {
@@ -27,6 +27,14 @@ function readProgress() {
   return EMPTY_PROGRESS;
 }
 
+function rebaseProgress(progress, fromSchedule, toSchedule) {
+  const ids = new Map(fromSchedule.map((day, index) => [day.id, toSchedule[index]?.id]).filter(([, nextId]) => nextId));
+  const tasks = Object.fromEntries(Object.entries(progress.tasks || {}).flatMap(([dayId, values]) => ids.has(dayId) ? [[ids.get(dayId), values]] : []));
+  const quizzes = Object.fromEntries(Object.entries(progress.quizzes || {}).flatMap(([dayId, value]) => ids.has(dayId) ? [[ids.get(dayId), value]] : []));
+  const rescheduled = Object.fromEntries(Object.entries(progress.rescheduled || {}).flatMap(([fromId, toId]) => ids.has(fromId) && ids.has(toId) ? [[ids.get(fromId), ids.get(toId)]] : []));
+  return { ...progress, tasks, quizzes, rescheduled };
+}
+
 function Icon({ children, className = '' }) {
   return <span aria-hidden="true" className={`icon ${className}`}>{children}</span>;
 }
@@ -47,6 +55,7 @@ function AuthScreen({ onAuthenticate, error, loading }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [startDate, setStartDate] = useState(START_DATE);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const register = mode === 'register';
@@ -55,11 +64,11 @@ function AuthScreen({ onAuthenticate, error, loading }) {
     setFormError('');
     if (register && password !== confirmPassword) return setFormError('Your passwords do not match.');
     setBusy(true);
-    try { await onAuthenticate(register ? 'register' : 'login', { name, email, password }); }
+    try { await onAuthenticate(register ? 'register' : 'login', { name, email, password, start_date: startDate }); }
     catch (problem) { setFormError(problem.message); }
     finally { setBusy(false); }
   };
-  return <main className="auth-shell"><section className="auth-brand-panel"><a className="auth-brand" href="#"><span className="brand-mark">A</span><span><strong>AI Engineer</strong><small>90-day learning plan</small></span></a><div className="auth-message"><span className="eyebrow">YOUR LEARNING WORKSPACE</span><h1>Build your AI engineering skills, one day at a time.</h1><p>Sign in to keep your schedule, quizzes, weekly reviews, and capstone progress together in your account.</p><div className="auth-feature"><span>✓</span><span><strong>Your progress, saved</strong><small>Pick up where you left off on this device.</small></span></div></div><small className="auth-footer">A focused path from Python foundations to a finished AI project.</small></section><section className="auth-form-panel"><form className="auth-card" onSubmit={submit}><span className="eyebrow">{register ? 'CREATE YOUR ACCOUNT' : 'WELCOME BACK'}</span><h2>{register ? 'Register' : 'Log in'}</h2><p>{register ? 'Create an account to start tracking your learning.' : 'Log in to open your learning dashboard.'}</p><div className="auth-mode"><button type="button" className={!register ? 'selected' : ''} onClick={() => { setMode('login'); setFormError(''); }}>Log in</button><button type="button" className={register ? 'selected' : ''} onClick={() => { setMode('register'); setFormError(''); }}>Register</button></div>{register ? <label className="auth-field">Name<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} placeholder="Your name"/></label> : null}<label className="auth-field">Email address<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={190} placeholder="you@example.com"/></label><label className="auth-field">Password<input type="password" autoComplete={register ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>{register ? <label className="auth-field">Confirm password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} placeholder="Enter your password again"/></label> : null}{formError || error ? <div className="auth-error" role="alert">{formError || error}</div> : null}<button className="auth-submit" disabled={busy || loading}>{busy ? 'Please wait…' : loading ? 'Connecting…' : register ? 'Create account' : 'Log in'} <span>→</span></button><small className="auth-note">Accounts and progress are stored in your local XAMPP database.</small></form></section></main>;
+  return <main className="auth-shell"><section className="auth-brand-panel"><a className="auth-brand" href="#"><span className="brand-mark">A</span><span><strong>AI Engineer</strong><small>90-day learning plan</small></span></a><div className="auth-message"><span className="eyebrow">YOUR LEARNING WORKSPACE</span><h1>Build your AI engineering skills, one day at a time.</h1><p>Sign in to keep your schedule, quizzes, weekly reviews, and capstone progress together in your account.</p><div className="auth-feature"><span>✓</span><span><strong>Your progress, saved</strong><small>Pick up where you left off on this device.</small></span></div></div><small className="auth-footer">A focused path from Python foundations to a finished AI project.</small></section><section className="auth-form-panel"><form className="auth-card" onSubmit={submit}><span className="eyebrow">{register ? 'CREATE YOUR ACCOUNT' : 'WELCOME BACK'}</span><h2>{register ? 'Register' : 'Log in'}</h2><p>{register ? 'Create an account to start tracking your learning.' : 'Log in to open your learning dashboard.'}</p><div className="auth-mode"><button type="button" className={!register ? 'selected' : ''} onClick={() => { setMode('login'); setFormError(''); }}>Log in</button><button type="button" className={register ? 'selected' : ''} onClick={() => { setMode('register'); setFormError(''); }}>Register</button></div>{register ? <><label className="auth-field">Name<input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={80} placeholder="Your name"/></label><label className="auth-field">Plan start date<input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} required/><small>Your 13-week schedule will be based on this date.</small></label></> : null}<label className="auth-field">Email address<input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={190} placeholder="you@example.com"/></label><label className="auth-field">Password<input type="password" autoComplete={register ? 'new-password' : 'current-password'} value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} placeholder="At least 8 characters"/></label>{register ? <label className="auth-field">Confirm password<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} placeholder="Enter your password again"/></label> : null}{formError || error ? <div className="auth-error" role="alert">{formError || error}</div> : null}<button className="auth-submit" disabled={busy || loading}>{busy ? 'Please wait…' : loading ? 'Connecting…' : register ? 'Create account' : 'Log in'} <span>→</span></button><small className="auth-note">Accounts and progress are stored in your local XAMPP database.</small></form></section></main>;
 }
 
 function PasswordChangeScreen({ user, onChangePassword, onLogout }) {
@@ -84,12 +93,13 @@ function AdminView({ users, loading, error, onRefresh, onCreateUser, onResetPass
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [planStartDate, setPlanStartDate] = useState(START_DATE);
   const [notice, setNotice] = useState('');
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const create = async (event) => {
     event.preventDefault(); setNotice(''); setFormError(''); setBusy(true);
-    try { await onCreateUser({ name, email, password }); setNotice(`Created ${email}. They must change this temporary password after logging in.`); setName(''); setEmail(''); setPassword(''); }
+    try { await onCreateUser({ name, email, password, start_date: planStartDate }); setNotice(`Created ${email}. They must change this temporary password after logging in.`); setName(''); setEmail(''); setPassword(''); setPlanStartDate(START_DATE); }
     catch (problem) { setFormError(problem.message); }
     finally { setBusy(false); }
   };
@@ -106,15 +116,16 @@ function AdminView({ users, loading, error, onRefresh, onCreateUser, onResetPass
   };
   return <main className="admin-shell"><header className="admin-topbar"><a className="auth-brand" href="#"><span className="brand-mark">A</span><span><strong>AI Engineer</strong><small>Admin workspace</small></span></a><div><span className="admin-identity">{adminUser.name} · {adminUser.email}</span><button className="signout-button" onClick={onLogout}>Log out</button></div></header><section className="admin-content"><div className="admin-page-heading"><div><span className="eyebrow">ADMINISTRATION</span><h1>Registered users</h1><p>Manage accounts and review learning activity across the tracker.</p></div><button className="backup-button" onClick={onRefresh}>↻ Refresh list</button></div>
     {notice ? <div className="admin-notice" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss">×</button></div> : null}{formError || error ? <div className="auth-error" role="alert">{formError || error}</div> : null}
-    <div className="admin-grid"><form className="create-user-card" onSubmit={create}><span className="eyebrow">NEW ACCOUNT</span><h2>Create a user</h2><p>New users must change this temporary password after their first login.</p><label className="auth-field">Full name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80}/></label><label className="auth-field">Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={190}/></label><label className="auth-field">Temporary password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} maxLength={200}/></label><button className="auth-submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'} <span>→</span></button></form>
+    <div className="admin-grid"><form className="create-user-card" onSubmit={create}><span className="eyebrow">NEW ACCOUNT</span><h2>Create a user</h2><p>New users must change this temporary password after their first login.</p><label className="auth-field">Full name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={80}/></label><label className="auth-field">Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required maxLength={190}/></label><label className="auth-field">Plan start date<input type="date" value={planStartDate} onChange={(event) => setPlanStartDate(event.target.value)} required/></label><label className="auth-field">Temporary password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} maxLength={200}/></label><button className="auth-submit" disabled={busy}>{busy ? 'Creating…' : 'Create account'} <span>→</span></button></form>
     <section className="admin-users-panel"><div className="admin-users-title"><div><span className="eyebrow">ACCOUNT DIRECTORY</span><h2>{users.length} {users.length === 1 ? 'user' : 'users'}</h2></div><span className="admin-db-status">● Progress stored in MySQL</span></div>{loading ? <p className="admin-empty">Loading accounts…</p> : users.length ? <div className="admin-user-list">{users.map((user) => {
       const data = user.progress || {};
+      const userPlan = buildSchedule(user.startDate || START_DATE);
       const completed = Object.values(data.tasks || {}).reduce((sum, dayTasks) => sum + Object.values(dayTasks || {}).filter(Boolean).length, 0);
-      const total = schedule.reduce((sum, day) => sum + day.tasks.length, 0);
+      const total = userPlan.schedule.reduce((sum, day) => sum + day.tasks.length, 0);
       const quizResults = Object.values(data.quizzes || {});
       const passed = quizResults.filter((item) => item.passed).length;
       const capstoneDone = Object.values(data.capstone || {}).filter(Boolean).length;
-      return <details className="admin-user" key={user.id}><summary><span className="user-avatar">{user.name.slice(0, 1).toUpperCase()}</span><span className="admin-user-main"><strong>{user.name}</strong><small>{user.email}</small></span><span className="admin-user-metric"><b>{Math.round(completed / total * 100)}%</b><small>activities</small></span><span className="admin-user-metric"><b>{passed}/{quizResults.length}</b><small>quizzes passed</small></span><span className="admin-chevron">⌄</span></summary><div className="admin-user-details"><div className="admin-progress-line"><ProgressBar value={completed / total * 100} label={`${user.name} activity progress`}/><span>{completed}/{total} activities</span></div><div className="user-detail-stats"><span><strong>{passed}</strong> quizzes passed ({quizResults.length} taken)</span><span><strong>{capstoneDone}/18</strong> capstone deliverables</span><span><strong>{Object.keys(data.rescheduled || {}).length}</strong> tasks rescheduled</span><span><strong>{user.updatedAt ? new Date(user.updatedAt.replace(' ', 'T') + 'Z').toLocaleString() : 'No progress yet'}</strong> last progress update</span></div><details className="admin-week-details"><summary>View weekly tracking</summary><div>{weeks.map((week) => { const done = week.days.reduce((sum, day) => sum + day.tasks.filter((task) => data.tasks?.[day.id]?.[task.id]).length, 0); const count = week.days.reduce((sum, day) => sum + day.tasks.length, 0); const quizzes = week.days.filter((day) => data.quizzes?.[day.id]); return <div className="admin-week-row" key={week.number}><span>Week {week.number} · {week.title}</span><span>{done}/{count} activities · {quizzes.filter((day) => data.quizzes[day.id].passed).length}/{quizzes.length} quizzes passed</span></div>; })}</div></details><div className="admin-user-actions"><button className="secondary-button" onClick={() => reset(user.id)}>Reset password</button><button className="delete-user-button" onClick={() => remove(user)}>Delete account</button></div></div></details>;
+      return <details className="admin-user" key={user.id}><summary><span className="user-avatar">{user.name.slice(0, 1).toUpperCase()}</span><span className="admin-user-main"><strong>{user.name}</strong><small>{user.email} · starts {formatShortDate(user.startDate || START_DATE)}</small></span><span className="admin-user-metric"><b>{Math.round(completed / total * 100)}%</b><small>activities</small></span><span className="admin-user-metric"><b>{passed}/{quizResults.length}</b><small>quizzes passed</small></span><span className="admin-chevron">⌄</span></summary><div className="admin-user-details"><div className="admin-progress-line"><ProgressBar value={completed / total * 100} label={`${user.name} activity progress`}/><span>{completed}/{total} activities</span></div><div className="user-detail-stats"><span><strong>{passed}</strong> quizzes passed ({quizResults.length} taken)</span><span><strong>{capstoneDone}/18</strong> capstone deliverables</span><span><strong>{Object.keys(data.rescheduled || {}).length}</strong> tasks rescheduled</span><span><strong>{user.updatedAt ? new Date(user.updatedAt.replace(' ', 'T') + 'Z').toLocaleString() : 'No progress yet'}</strong> last progress update</span></div><details className="admin-week-details"><summary>View weekly tracking</summary><div>{userPlan.weeks.map((week) => { const done = week.days.reduce((sum, day) => sum + day.tasks.filter((task) => data.tasks?.[day.id]?.[task.id]).length, 0); const count = week.days.reduce((sum, day) => sum + day.tasks.length, 0); const quizzes = week.days.filter((day) => data.quizzes?.[day.id]); return <div className="admin-week-row" key={week.number}><span>Week {week.number} · {week.title}</span><span>{done}/{count} activities · {quizzes.filter((day) => data.quizzes[day.id].passed).length}/{quizzes.length} quizzes passed</span></div>; })}</div></details><div className="admin-user-actions"><button className="secondary-button" onClick={() => reset(user.id)}>Reset password</button><button className="delete-user-button" onClick={() => remove(user)}>Delete account</button></div></div></details>;
     })}</div> : <p className="admin-empty">No user accounts yet. Create one using the form.</p>}</section></div></section></main>;
 }
 
@@ -192,7 +203,7 @@ function CapstoneView({ progress, onToggle, onOpenWeek }) {
   </section>;
 }
 
-function WeeklyReview({ week, progress, onChangeWeek, onOpenDay }) {
+function WeeklyReview({ week, progress, onChangeWeek, onOpenDay, schedule, weeks }) {
   const days = week.days.filter((day) => !day.rest);
   const tasksDone = days.reduce((sum, day) => sum + day.tasks.filter((task) => progress.tasks[day.id]?.[task.id]).length, 0);
   const taskCount = days.reduce((sum, day) => sum + day.tasks.length, 0);
@@ -227,8 +238,11 @@ export default function App() {
   const [selectedId, setSelectedId] = useState(initialDay.id);
   const [quizOpen, setQuizOpen] = useState(false);
   const [quizDayId, setQuizDayId] = useState(null);
-  const [selectedWeek, setSelectedWeek] = useState(weeks.find((week) => week.days.some((day) => day.id === initialDay.id))?.number || 1);
+  const [selectedWeek, setSelectedWeek] = useState(1);
   const importInput = useRef(null);
+  const startDate = auth.user?.startDate || START_DATE;
+  const plan = useMemo(() => buildSchedule(startDate), [startDate]);
+  const { schedule, weeks } = plan;
 
   useEffect(() => {
     let active = true;
@@ -239,6 +253,13 @@ export default function App() {
     }).catch((problem) => { if (active) setAuth({ loading: false, user: null, error: problem.message }); });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!auth.user) return;
+    const today = schedule[currentDayIndex(schedule, startDate)];
+    setSelectedId(today.id);
+    setSelectedWeek(today.week);
+  }, [auth.user?.id, startDate]);
 
   useEffect(() => {
     if (!auth.user || auth.loading || auth.user.role === 'admin' || auth.user.mustChangePassword) return undefined;
@@ -264,8 +285,8 @@ export default function App() {
       const localProgress = readProgress();
       const hasLocalProgress = Object.keys(localProgress.tasks || {}).length || Object.keys(localProgress.quizzes || {}).length || Object.keys(localProgress.capstone || {}).length;
       if (hasLocalProgress && window.confirm('Progress was found in this browser. Copy it into this account?')) {
-        await apiRequest('save-progress', { progress: localProgress });
-        accountProgress = localProgress;
+        accountProgress = rebaseProgress(localProgress, buildSchedule(START_DATE).schedule, buildSchedule(result.user.startDate || START_DATE).schedule);
+        await apiRequest('save-progress', { progress: accountProgress });
       }
     }
     setProgress({ ...EMPTY_PROGRESS, ...(accountProgress || {}) });
@@ -283,6 +304,22 @@ export default function App() {
     setAuth((previous) => ({ ...previous, user: result.user }));
   };
 
+  const changePlanStartDate = async (nextStartDate) => {
+    if (!nextStartDate || nextStartDate === startDate) return;
+    try {
+      const nextPlan = buildSchedule(nextStartDate);
+      const nextProgress = rebaseProgress(progress, schedule, nextPlan.schedule);
+      const result = await apiRequest('update-start-date', { start_date: nextStartDate, progress: nextProgress });
+      setProgress(nextProgress);
+      setAuth((previous) => ({ ...previous, user: result.user }));
+      const today = nextPlan.schedule[currentDayIndex(nextPlan.schedule, nextStartDate)];
+      setSelectedId(today.id);
+      setSelectedWeek(today.week);
+    } catch (problem) {
+      window.alert(`Could not update your plan start date. ${problem.message}`);
+    }
+  };
+
   const createUser = async (account) => { await apiRequest('admin-create-user', account); await loadAdminUsers(); };
   const resetUserPassword = async (userId, newPassword) => { await apiRequest('admin-update-password', { user_id: userId, new_password: newPassword }); await loadAdminUsers(); };
   const deleteUser = async (userId) => { await apiRequest('admin-delete-user', { user_id: userId }); await loadAdminUsers(); };
@@ -291,7 +328,7 @@ export default function App() {
   if (auth.user.mustChangePassword) return <PasswordChangeScreen user={auth.user} onChangePassword={changePassword} onLogout={logout} />;
   if (auth.user.role === 'admin') return <AdminView users={adminUsers} loading={adminLoading} error={adminError} onRefresh={loadAdminUsers} onCreateUser={createUser} onResetPassword={resetUserPassword} onDeleteUser={deleteUser} onLogout={logout} adminUser={auth.user} />;
 
-  const selectedDay = schedule.find((day) => day.id === selectedId) || initialDay;
+  const selectedDay = schedule.find((day) => day.id === selectedId) || schedule[currentDayIndex(schedule, startDate)] || initialDay;
   const week = weeks[selectedDay.week - 1];
   const selectedTasks = progress.tasks[selectedDay.id] || {};
   const movedOut = progress.rescheduled || {};
@@ -335,7 +372,7 @@ export default function App() {
   };
 
   const exportProgress = () => {
-    const blob = new Blob([JSON.stringify({ app: 'ai-engineer-tracker', version: 1, exportedAt: new Date().toISOString(), progress }, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'ai-engineer-tracker', version: 1, startDate, exportedAt: new Date().toISOString(), progress }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -351,7 +388,11 @@ export default function App() {
       const backup = JSON.parse(await file.text());
       const data = backup.app === 'ai-engineer-tracker' ? backup.progress : backup;
       if (!data || typeof data !== 'object' || !data.tasks || typeof data.tasks !== 'object' || !data.quizzes || typeof data.quizzes !== 'object') throw new Error('This file is not a valid progress backup.');
-      if (window.confirm('Import this backup and replace progress saved in this browser?')) setProgress({ ...EMPTY_PROGRESS, ...data, rescheduled: data.rescheduled || {} });
+      if (window.confirm('Import this backup and replace progress saved in this browser?')) {
+        const backupStart = backup.startDate || START_DATE;
+        const imported = rebaseProgress({ ...EMPTY_PROGRESS, ...data }, buildSchedule(backupStart).schedule, schedule);
+        setProgress({ ...EMPTY_PROGRESS, ...imported, rescheduled: imported.rescheduled || {} });
+      }
     } catch (error) {
       window.alert(error.message || 'Could not read this progress backup.');
     }
@@ -380,7 +421,7 @@ export default function App() {
         <div className="sidebar-divider" />
         <div className="sidebar-label">YOUR TARGET</div>
         <strong className="target-name">AI Engineer foundation</strong>
-        <span className="target-dates">10 Dec 2026 — 10 Mar 2027</span>
+        <span className="target-dates">Ends {formatLongDate(schedule[schedule.length - 1].date)}</span>
         <ProgressBar value={completionPercent} label="Overall study-hour progress" />
         <span className="target-progress">{completedHours} of {totalHours} study hours</span>
         <div className="sidebar-bottom"><span className="sparkle">✳</span><span><strong>Keep showing up.</strong><small>A small step each day adds up.</small></span></div>
@@ -389,12 +430,12 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div><span className="top-date">{formatLongDate(selectedDay.date).toUpperCase()}</span><span className="saved-label"><span /> Saved to your account · {auth.user.name}</span></div>
-          <div className="top-actions"><button className="backup-button" onClick={exportProgress}>↓ Export backup</button><button className="backup-button" onClick={() => importInput.current?.click()}>↑ Import backup</button><input ref={importInput} type="file" accept="application/json,.json" onChange={importProgress} hidden /><button className="today-button" onClick={() => selectDay(schedule[currentDayIndex()])}><Icon>▣</Icon> Jump to today</button><button className="signout-button" onClick={logout}>Log out</button></div>
+          <div className="top-actions"><label className="plan-date-control"><span>PLAN START</span><input type="date" value={startDate} onChange={(event) => changePlanStartDate(event.target.value)} aria-label="Choose your plan start date" /></label><button className="backup-button" onClick={exportProgress}>↓ Export backup</button><button className="backup-button" onClick={() => importInput.current?.click()}>↑ Import backup</button><input ref={importInput} type="file" accept="application/json,.json" onChange={importProgress} hidden /><button className="today-button" onClick={() => selectDay(schedule[currentDayIndex(schedule, startDate)])}><Icon>▣</Icon> Jump to today</button><button className="signout-button" onClick={logout}>Log out</button></div>
         </header>
 
         <div className="page-title"><div><h1>{view === 'schedule' ? 'Study schedule' : view === 'checks' ? 'Knowledge checks' : view === 'weekly' ? 'Weekly reviews' : view === 'capstone' ? 'Capstone tracker' : 'Your learning dashboard'}</h1><p>A practical path from Python basics to a finished AI project.</p></div></div>
 
-        {view === 'capstone' ? <CapstoneView progress={progress} onToggle={toggleCapstone} onOpenWeek={(number) => { setSelectedWeek(number); setView('schedule'); }} /> : view === 'weekly' ? <WeeklyReview week={weeks[selectedWeek - 1]} progress={progress} onChangeWeek={setSelectedWeek} onOpenDay={(day) => { selectDay(day); setView('dashboard'); }} /> : view === 'checks' ? (
+        {view === 'capstone' ? <CapstoneView progress={progress} onToggle={toggleCapstone} onOpenWeek={(number) => { setSelectedWeek(number); setView('schedule'); }} /> : view === 'weekly' ? <WeeklyReview week={weeks[selectedWeek - 1]} progress={progress} schedule={schedule} weeks={weeks} onChangeWeek={setSelectedWeek} onOpenDay={(day) => { selectDay(day); setView('dashboard'); }} /> : view === 'checks' ? (
           <section className="checks-view">
             <div className="checks-intro"><span className="eyebrow">QUIZ LIBRARY</span><h2>Unlocked knowledge checks</h2><p>Finish a core task from your schedule to unlock its short quiz. Results are saved on this device.</p></div>
             <div className="check-list">
@@ -412,7 +453,7 @@ export default function App() {
         ) : view === 'schedule' ? (
           <div className="schedule-view">
             <section className="week-overview">
-              <div className="week-top"><div><span className="eyebrow">YOUR PLAN</span><h2>13 weeks · 195 hours</h2><p>Five 2-hour sessions, one 5-hour build day, and a Sunday rest day.</p></div>
+              <div className="week-top"><div><span className="eyebrow">YOUR PLAN</span><h2>13 weeks · 195 hours</h2><p>Five 2-hour sessions, one 5-hour build day, and Sunday for rest.</p></div>
                 <label className="week-picker-label">Choose week<select className="week-select" value={selectedWeek} onChange={(event) => setSelectedWeek(Number(event.target.value))}>{weeks.map((item) => <option key={item.number} value={item.number}>Week {item.number}</option>)}</select></label>
               </div>
               <div className="week-track" aria-label="All 13 weeks">{weeks.map((item) => <button key={item.number} className={`week-segment ${item.number === selectedWeek ? 'current' : item.days.every((day) => day.rest || day.tasks.every((task) => progress.tasks[day.id]?.[task.id])) ? 'complete' : ''}`} onClick={() => setSelectedWeek(item.number)} aria-label={`Week ${item.number}: ${item.title}`} />)}</div>
