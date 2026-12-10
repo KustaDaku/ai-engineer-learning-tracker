@@ -532,6 +532,18 @@ const frontendResources = {
   ],
 };
 
+// Supplementary references to the user's EPUB. Use its chapter/section locations
+// instead of a public URL; the learner must have the EPUB available locally.
+const cSharpBookSections = [
+  { week: 0, title: 'C# foundations: types, variables, and operators', section: 'Chapter 1, pp. 13–18', lesson: 'A variable gives a name to a value, and its type determines which values and operations are valid. C# has value types such as int, double, and bool, plus reference types such as string and arrays. Use clear types and names so intent is visible; use var when the assigned expression makes the type obvious. Operators combine or compare values, while string interpolation builds readable output. Try changing input values and predict results before running the code.', snippet: 'int age = 30;\nstring name = "Alice";\nConsole.WriteLine($"{name} is {age} years old.");', snippetSource: 'The first two declarations are a short excerpt from Chapter 1; the interpolated output line is an original addition.' },
+  { week: 0, title: 'C# control flow: conditions, switch, and loops', section: 'Chapter 1, pp. 19–24', lesson: 'Control flow decides which code runs and how often. Use if/else for branching, switch when one value selects among several cases, and loops to repeat work. A for loop is useful when you know the iteration count; foreach visits each item in a collection; while repeats as long as a condition is true. Check loop boundaries and update conditions carefully to avoid skipped work or infinite loops. Practice by writing a menu that validates input and repeats until the user chooses to exit.', snippet: 'for (int number = 1; number <= 3; number++)\n{\n    Console.WriteLine(number);\n}' },
+  { week: 1, title: 'Object-oriented C#: classes, collections, and LINQ', section: 'Chapter 1, pp. 25–37', lesson: 'A class defines a type that groups related data and behavior; an object is one instance of that type. Properties expose state, and constructors establish valid initial values. Collections such as List<T> hold ordered items, while Dictionary<TKey,TValue> finds values by key. LINQ adds readable filtering, projection, sorting, and aggregation over collections. Build a small model, store several objects in a list, and query it; prefer composition for combining responsibilities and use inheritance only for a genuine “is-a” relationship.', snippet: 'var affordable = products\n    .Where(product => product.Price < 1000)\n    .OrderByDescending(product => product.Price);' },
+  { week: 2, title: 'ASP.NET Core project concepts: models, CRUD, and validation', section: 'Chapter 3, pp. 61–76', lesson: 'In a web app, a model describes the data your application works with. CRUD means create, read, update, and delete—the basic operations for managing records. Keep input validation at the application boundary, return clear errors for invalid data, and ensure each operation checks that the target record exists. The book’s project name and niche-specific passages are placeholders, so adapt them: use your C# expense tracker or another small domain. Its ASP.NET Core 3 examples are framework-specific; use current Microsoft Learn documentation for commands and APIs.', snippet: '[HttpGet("{id:int}")]\npublic ActionResult<Item> Get(int id)\n{\n    var item = items.FirstOrDefault(x => x.Id == id);\n    return item is null ? NotFound() : Ok(item);\n}' },
+  { week: 2, title: 'Clean architecture: SOLID and separation of concerns', section: 'Chapter 7, pp. 176–192', lesson: 'SOLID is a set of design guidelines for keeping object-oriented code easier to change. Start with single responsibility: give a class one clear job. Depend on abstractions when it helps separate business rules from details such as file storage. Layered designs often separate domain logic, application workflows, and infrastructure, but avoid creating layers that add no value. Refactor the expense tracker so parsing input, calculating totals, and saving data are distinct responsibilities, then explain which change becomes easier.', snippet: 'public interface IExpenseStore\n{\n    Task SaveAsync(Expense expense);\n}\n\npublic sealed class ExpenseService(IExpenseStore store)\n{\n    public Task AddAsync(Expense expense) => store.SaveAsync(expense);\n}' },
+  { week: 3, title: 'Portfolio project: plan, implement, and test', section: 'Chapter 6, pp. 146–168', lesson: 'Treat the project chapter as a planning checklist because its niche, goal, and feature names are template placeholders. Write a concrete problem statement, identify the user and main workflow, then split the workflow into small tasks. Implement a minimal end-to-end version before adding optional features. Test domain behavior and edge cases, and document how to run the project. For an ASP.NET Core web API stretch goal, define an endpoint, validate inputs, return suitable status codes, and use current documentation for setup and framework details.', snippet: '[Fact]\npublic void Total_AddsAllExpenseAmounts()\n{\n    var expenses = new[] { new Expense(10m), new Expense(5m) };\n    Assert.Equal(15m, ExpenseSummary.Total(expenses));\n}' },
+  { week: 3, title: 'Web application security and performance fundamentals', section: 'Chapter 8, pp. 193–215', lesson: 'Validate untrusted input on the server, apply authorization checks to protected actions, avoid exposing secrets, and handle errors without returning sensitive internals. For web work, learn common risks such as injection and broken access control from current OWASP guidance. Performance work should start with measurement: inspect slow operations before adding caching, because cached data can become stale and adds complexity. The book discusses ASP.NET Core 3, so treat its framework examples as concepts and check current Microsoft documentation before copying implementation details.', snippet: '[Authorize]\n[HttpDelete("{id:int}")]\npublic IActionResult Delete(int id)\n{\n    // Check ownership or role authorization before deleting.\n    return NoContent();\n}' },
+];
+
 const courseVideos = {
   'ai-engineer': { url: 'https://www.youtube.com/watch?v=i_LwzRVP7bg', title: 'Machine Learning for Everybody · Full Course' },
   python: { url: 'https://www.youtube.com/watch?v=rfscVS0vtbw', title: 'Learn Python · Full Course for Beginners' },
@@ -550,6 +562,14 @@ const reactResourceWeeks = frontendResourceWeeks(reactCourses, 'react');
 const typescriptResourceWeeks = frontendResourceWeeks(typescriptCourses, 'typescript');
 const cybersecurityResourceWeeks = frontendResourceWeeks(cyberSecurityCourses, 'cybersecurity');
 const cSharpResourceWeeks = frontendResourceWeeks(cSharpCourses, 'csharp');
+cSharpResourceWeeks.forEach((weekResources, weekIndex) => {
+  weekResources.forEach((resource, dayIndex) => {
+    const bookSection = cSharpBookSections.find((item) => item.week === weekIndex && (weekIndex !== 0 || (dayIndex < 3 ? item.section.includes('13–18') : item.section.includes('19–24'))));
+    if (bookSection) {
+      resource.push(bookSection);
+    }
+  });
+});
 
 export const COURSE_LIST = [
   { id: 'ai-engineer', name: 'AI Engineer', title: 'AI Engineer foundation', description: 'A practical path from Python basics to a finished AI project.' },
@@ -628,11 +648,11 @@ export function buildSchedule(startDate = START_DATE, courseId = 'ai-engineer') 
       }
       const lessonIndex = courseDayIndex++;
       const [title, description, importance, coreDescription] = course.days[lessonIndex];
-      const [resourceTitle, resourceUrl, resourceName] = resources[weekIndex][lessonIndex];
+      const [resourceTitle, resourceUrl, resourceName, supplementaryResource] = resources[weekIndex][lessonIndex];
       return {
         id: dateText, date: dateText, weekday, week: weekIndex + 1, courseId,
         hours: studyHours[lessonIndex], rest: false, title, description,
-        resource: resourceName, resourceTitle, resourceUrl, videoUrl: courseVideos[courseId]?.url, videoTitle: courseVideos[courseId]?.title, quizTopic: course.quiz,
+        resource: resourceName, resourceTitle, resourceUrl, supplementaryResource, videoUrl: courseVideos[courseId]?.url, videoTitle: courseVideos[courseId]?.title, quizTopic: course.quiz,
         importance,
         spacedReviews: [],
         tasks: [
